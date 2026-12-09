@@ -29,13 +29,16 @@ WORKDIR /app
 
 ENV NODE_ENV=production
 
-# Use the pre-existing non-root 'node' user provided by node-alpine for security
-USER node
-
 # Copy only production dependencies and compiled files
 COPY --from=prod-deps --chown=node:node /app/node_modules ./node_modules
 COPY --from=builder --chown=node:node /app/dist ./dist
 COPY --from=builder --chown=node:node /app/package.json ./package.json
+
+# The app writes the generated OpenAPI document to its working directory on startup.
+RUN chown node:node /app
+
+# Use the pre-existing non-root 'node' user provided by node-alpine for security
+USER node
 
 EXPOSE 3000
 

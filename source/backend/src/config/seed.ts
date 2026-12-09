@@ -43,11 +43,17 @@ async function seed() {
   if (existingUserCount > 0) {
     console.log(`Database already has ${existingUserCount} user(s). Skipping user seed.`);
   } else {
+    const seedAdminEmail = process.env.SEED_ADMIN_EMAIL;
+    const seedAdminPassword = process.env.SEED_ADMIN_PASSWORD;
+    if (!seedAdminEmail || !seedAdminPassword) {
+      throw new Error('SEED_ADMIN_EMAIL and SEED_ADMIN_PASSWORD are required to create the initial owner.');
+    }
+
     // Hash password before saving to protect user credentials
-    const passwordHash = await bcrypt.hash(process.env.SEED_ADMIN_PASSWORD as string, 10);
+    const passwordHash = await bcrypt.hash(seedAdminPassword, 10);
 
     const owner = userRepository.create({
-      email: process.env.SEED_ADMIN_EMAIL,
+      email: seedAdminEmail,
       passwordHash,
       role: Role.OWNER,
       fullName: 'Restaurant Owner',
@@ -56,10 +62,7 @@ async function seed() {
     });
 
     await userRepository.save(owner);
-    console.log('Default Owner account created:');
-    console.log('  Email: ', process.env.SEED_ADMIN_EMAIL);
-    console.log('  Password: ', process.env.SEED_ADMIN_PASSWORD);
-    console.log('  Role: ', Role.OWNER);
+    console.log(`Default Owner account created with role ${Role.OWNER}.`);
   }
 
   // --- SEED TABLES ---

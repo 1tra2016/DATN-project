@@ -30,6 +30,8 @@ Thumbs.db
 # Environment secret configurations
 .env*.local
 .env
+.env.*
+!.env.example
 
 # Version control
 .git/

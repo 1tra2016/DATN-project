@@ -13,8 +13,10 @@ pnpm install
 pnpm dev
 ```
 
-`.env.example` sets `AUTH_DISABLED=true` as a commented-out option; uncomment it
-to skip sign-in while developing.
+Customers use the ordering flow as guests; they do not need an Agent-Native
+account. The customer page calls the backend's public customer endpoints
+directly. The backend continues to require authentication for staff and
+administrative endpoints.
 
 Set backend `PUBLIC_API_BASE_URL` to the public restaurant backend base URL,
 including `/api` (`http://localhost:3000/api` for local development), and set

@@ -4,3 +4,7 @@ npm-debug.log
 Dockerfile
 .git
 **/__tests__
+.env
+.env.*
+!.env.example
+coverage

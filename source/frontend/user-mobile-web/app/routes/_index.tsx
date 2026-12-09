@@ -1,7 +1,4 @@
-import {
-  useActionMutation,
-  useActionQuery,
-} from "@agent-native/core/client/hooks";
+import { useMutation, useQuery } from "@tanstack/react-query";
 import {
   IconArrowLeft,
   IconCheck,
@@ -33,6 +30,16 @@ import {
   type OrderStatusEvent,
   useOrderRealtime,
 } from "@/hooks/use-order-realtime";
+import {
+  createCustomerOrder,
+  createCustomerPayment,
+  getCustomerTable,
+  listActiveTableOrders,
+  listCustomerMenu,
+  listCustomerPaymentMethods,
+  verifyCustomerStripeReturn,
+  verifyCustomerVnpayReturn,
+} from "@/lib/customer-api";
 
 export function meta() {
   return [
@@ -121,18 +128,21 @@ function getTableJoinUrl(miniUuid: string): string {
 }
 
 export default function HomeRoute() {
-  const menuQuery = useActionQuery("list-menu", {});
-  const createOrder = useActionMutation("create-order");
+  const menuQuery = useQuery({
+    queryKey: ["customer-menu"],
+    queryFn: listCustomerMenu,
+  });
+  const createOrder = useMutation({ mutationFn: createCustomerOrder });
   const [searchParams] = useSearchParams();
   const joinedTableId = searchParams.get("tableId") ?? "";
-  const tableLookupQuery = useActionQuery(
-    "get-customer-table",
-    {
-      tableId:
+  const tableLookupQuery = useQuery({
+    queryKey: ["customer-table", joinedTableId],
+    queryFn: () =>
+      getCustomerTable(
         joinedTableId || "00000000-0000-0000-0000-000000000000",
-    },
-    { enabled: Boolean(joinedTableId) },
-  );
+      ),
+    enabled: Boolean(joinedTableId),
+  });
   const [menuSearch, setMenuSearch] = useState("");
   const deferredMenuSearch = useDeferredValue(menuSearch.trim());
   const menu = menuQuery.data ?? [];
@@ -140,20 +150,22 @@ export default function HomeRoute() {
   const [screen, setScreen] = useState<
     "scan" | "menu" | "cart" | "tracking" | "orders" | "payment"
   >("scan");
-  const paymentMethodsQuery = useActionQuery(
-    "list-customer-payment-methods",
-    {},
-    { enabled: screen === "payment" },
-  );
-  const createCustomerPaymentMutation = useActionMutation(
-    "create-customer-payment",
-  );
-  const verifyCustomerVnpayReturnMutation = useActionMutation(
-    "verify-customer-vnpay-return",
-  );
-  const verifyCustomerStripeReturnMutation = useActionMutation(
-    "verify-customer-stripe-return",
-  );
+  const paymentMethodsQuery = useQuery({
+    queryKey: ["customer-payment-methods"],
+    queryFn: listCustomerPaymentMethods,
+    enabled: screen === "payment",
+  });
+  const createCustomerPaymentMutation = useMutation({
+    mutationFn: createCustomerPayment,
+  });
+  const verifyCustomerVnpayReturnMutation = useMutation({
+    mutationFn: ({ query }: { query: string }) =>
+      verifyCustomerVnpayReturn(query),
+  });
+  const verifyCustomerStripeReturnMutation = useMutation({
+    mutationFn: ({ sessionId }: { sessionId: string }) =>
+      verifyCustomerStripeReturn(sessionId),
+  });
   const [manualEntry, setManualEntry] = useState(false);
   const [tableCode, setTableCode] = useState("");
   const [tableId, setTableId] = useState("");
@@ -177,16 +189,14 @@ export default function HomeRoute() {
     searchParams.get("paymentReturn") === "stripe_cancel";
   const vnpayTransactionReference = searchParams.get("vnp_TxnRef") ?? "";
   const stripeSessionId = searchParams.get("session_id") ?? "";
-  const activeOrdersQuery = useActionQuery(
-    "list-active-table-orders",
-    { tableId },
-    {
-      enabled:
-        Boolean(tableId) &&
-        tableStatus === "OCCUPIED" &&
-        (screen === "orders" || screen === "payment"),
-    },
-  );
+  const activeOrdersQuery = useQuery({
+    queryKey: ["customer-active-table-orders", tableId],
+    queryFn: () => listActiveTableOrders(tableId),
+    enabled:
+      Boolean(tableId) &&
+      tableStatus === "OCCUPIED" &&
+      (screen === "orders" || screen === "payment"),
+  });
   const [activeCategory, setActiveCategory] = useState("Tất cả");
   const [cart, setCart] = useState<CartLine[]>([]);
   const [order, setOrder] = useState<PlacedOrder | null>(null);
