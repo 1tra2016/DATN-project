@@ -22,6 +22,7 @@ export const customerMenuItemDtoSchema = z.object({
   name: z.string().min(1),
   price: moneySchema,
   description: z.string().nullable().optional(),
+  imagesUrl: z.array(z.string().url()).nullable().optional(),
   isRemain: z.boolean(),
   category: z
     .object({ name: z.string().min(1) })
@@ -45,6 +46,7 @@ export const menuItemSchema = z.object({
   description: z.string(),
   category: z.string().min(1),
   price: z.number().finite().nonnegative(),
+  imagesUrl: z.array(z.string().url()),
   isRemain: z.boolean(),
 });
 

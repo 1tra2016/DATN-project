@@ -18,7 +18,7 @@ export function useRealtime<T>(event: string, handler: (payload: T) => void): vo
   useEffect(() => { handlerRef.current = handler; });
 
   useEffect(() => {
-    const url = API_BASE_URL.replace('/api', '');
+    const url = API_BASE_URL.replace(/\/api\/?$/, '');
     const socket = io(`${url}/orders`, { transports: ['websocket'] });
     socket.on(event, (payload: T) => handlerRef.current(payload));
     return () => { socket.disconnect(); };

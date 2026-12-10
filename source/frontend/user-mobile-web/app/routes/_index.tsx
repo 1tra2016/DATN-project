@@ -54,6 +54,7 @@ type MenuItem = {
   description: string;
   category: string;
   price: number;
+  imagesUrl: string[];
   isRemain: boolean;
 };
 type CartLine = { item: MenuItem; quantity: number; note: string };
@@ -680,6 +681,18 @@ export default function HomeRoute() {
                           size={37}
                           stroke={1.5}
                           className="text-[#9a442d]/70"
+                        />
+                      )}
+                      {item.imagesUrl[0] && (
+                        <img
+                          src={item.imagesUrl[0]}
+                          alt={item.name}
+                          loading="lazy"
+                          decoding="async"
+                          className="absolute inset-0 h-full w-full object-cover"
+                          onError={(event) => {
+                            event.currentTarget.hidden = true;
+                          }}
                         />
                       )}
                       <span className="absolute -bottom-3 -right-2 h-12 w-12 rounded-full bg-white/25" />

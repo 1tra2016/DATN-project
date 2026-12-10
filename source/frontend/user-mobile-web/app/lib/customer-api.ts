@@ -150,6 +150,7 @@ export async function listCustomerMenu(): Promise<CustomerMenuItem[]> {
       description: item.description ?? "",
       category: item.category?.name ?? "Khác",
       price: item.price,
+      imagesUrl: item.imagesUrl ?? [],
       isRemain: item.isRemain,
     }),
   );

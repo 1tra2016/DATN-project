@@ -184,6 +184,7 @@ export async function listCustomerMenu() {
     description: item.description ?? "",
     category: item.category?.name ?? "Khác",
     price: item.price,
+    imagesUrl: item.imagesUrl ?? [],
     isRemain: item.isRemain,
   }));
 }

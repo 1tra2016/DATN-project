@@ -132,7 +132,6 @@ services:
       NODE_ENV: production
       DATABASE_URL: postgresql://${CUSTOMER_DB_USER:?Set CUSTOMER_DB_USER in .env}:${CUSTOMER_DB_PASSWORD:?Set CUSTOMER_DB_PASSWORD in .env}@customer-db:5432/${CUSTOMER_DB_NAME:?Set CUSTOMER_DB_NAME in .env}
       DATABASE_URL_UNPOOLED: postgresql://${CUSTOMER_DB_USER:?Set CUSTOMER_DB_USER in .env}:${CUSTOMER_DB_PASSWORD:?Set CUSTOMER_DB_PASSWORD in .env}@customer-db:5432/${CUSTOMER_DB_NAME:?Set CUSTOMER_DB_NAME in .env}
-      BETTER_AUTH_SECRET: ${BETTER_AUTH_SECRET:?Set BETTER_AUTH_SECRET in .env}
     depends_on:
       customer-db:
         condition: service_healthy
@@ -149,7 +148,6 @@ services:
       HOST: 0.0.0.0
       PORT: "8080"
       DATABASE_URL: postgresql://${CUSTOMER_DB_USER:?Set CUSTOMER_DB_USER in .env}:${CUSTOMER_DB_PASSWORD:?Set CUSTOMER_DB_PASSWORD in .env}@customer-db:5432/${CUSTOMER_DB_NAME:?Set CUSTOMER_DB_NAME in .env}
-      BETTER_AUTH_SECRET: ${BETTER_AUTH_SECRET:?Set BETTER_AUTH_SECRET in .env}
       API_BASE_URL: http://backend:3000/api
     depends_on:
       customer-migrate:
