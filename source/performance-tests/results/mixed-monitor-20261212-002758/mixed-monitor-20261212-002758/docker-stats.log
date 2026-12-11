@@ -1,0 +1,270 @@
+Timestamp: 2026-12-12T00:27:59+07:00
+dant-customer-web-1,0.00%,116.1MiB / 1.86GiB,6.09%
+dant-admin-web-1,0.00%,96.39MiB / 1.86GiB,5.06%
+dant-backend-1,0.03%,107.4MiB / 1.86GiB,5.64%
+dant-customer-db-1,11.99%,15.01MiB / 1.86GiB,0.79%
+dant-backend-db-1,11.03%,62.52MiB / 1.86GiB,3.28%
+Timestamp: 2026-12-12T00:28:06+07:00
+dant-customer-web-1,0.00%,116.1MiB / 1.86GiB,6.09%
+dant-admin-web-1,0.00%,95.68MiB / 1.86GiB,5.02%
+dant-backend-1,0.00%,107.7MiB / 1.86GiB,5.65%
+dant-customer-db-1,0.00%,14.88MiB / 1.86GiB,0.78%
+dant-backend-db-1,0.00%,62.33MiB / 1.86GiB,3.27%
+Timestamp: 2026-12-12T00:28:13+07:00
+dant-customer-web-1,0.03%,98.26MiB / 1.86GiB,5.16%
+dant-admin-web-1,0.00%,63.62MiB / 1.86GiB,3.34%
+dant-backend-1,99.92%,94.68MiB / 1.86GiB,4.97%
+dant-customer-db-1,0.00%,12.92MiB / 1.86GiB,0.68%
+dant-backend-db-1,56.36%,89.3MiB / 1.86GiB,4.69%
+Timestamp: 2026-12-12T00:28:21+07:00
+dant-customer-web-1,0.00%,93.93MiB / 1.86GiB,4.93%
+dant-admin-web-1,0.00%,73.55MiB / 1.86GiB,3.86%
+dant-backend-1,89.18%,125.2MiB / 1.86GiB,6.57%
+dant-customer-db-1,0.00%,15.01MiB / 1.86GiB,0.79%
+dant-backend-db-1,60.67%,91MiB / 1.86GiB,4.78%
+Timestamp: 2026-12-12T00:28:28+07:00
+dant-customer-web-1,0.28%,94.69MiB / 1.86GiB,4.97%
+dant-admin-web-1,0.00%,73.55MiB / 1.86GiB,3.86%
+dant-backend-1,85.99%,130.9MiB / 1.86GiB,6.87%
+dant-customer-db-1,0.25%,15.27MiB / 1.86GiB,0.80%
+dant-backend-db-1,60.17%,92.86MiB / 1.86GiB,4.87%
+Timestamp: 2026-12-12T00:28:35+07:00
+dant-customer-web-1,0.00%,82.92MiB / 1.86GiB,4.35%
+dant-admin-web-1,0.00%,90.11MiB / 1.86GiB,4.73%
+dant-backend-1,91.79%,164.7MiB / 1.86GiB,8.64%
+dant-customer-db-1,7.38%,17.74MiB / 1.86GiB,0.93%
+dant-backend-db-1,66.49%,92.67MiB / 1.86GiB,4.86%
+Timestamp: 2026-12-12T00:28:43+07:00
+dant-customer-web-1,0.13%,83.18MiB / 1.86GiB,4.37%
+dant-admin-web-1,0.00%,90.11MiB / 1.86GiB,4.73%
+dant-backend-1,88.26%,154.2MiB / 1.86GiB,8.10%
+dant-customer-db-1,0.94%,17.32MiB / 1.86GiB,0.91%
+dant-backend-db-1,59.13%,91.17MiB / 1.86GiB,4.79%
+Timestamp: 2026-12-12T00:28:50+07:00
+dant-customer-web-1,0.12%,60.77MiB / 1.86GiB,3.19%
+dant-admin-web-1,36.63%,58.75MiB / 1.86GiB,3.08%
+dant-backend-1,60.42%,103.9MiB / 1.86GiB,5.45%
+dant-customer-db-1,0.07%,18.32MiB / 1.86GiB,0.96%
+dant-backend-db-1,64.43%,91.61MiB / 1.86GiB,4.81%
+Timestamp: 2026-12-12T00:28:56+07:00
+dant-customer-web-1,0.00%,61.65MiB / 1.86GiB,3.24%
+dant-admin-web-1,0.00%,58.76MiB / 1.86GiB,3.08%
+dant-backend-1,80.95%,104.5MiB / 1.86GiB,5.49%
+dant-customer-db-1,7.32%,18.88MiB / 1.86GiB,0.99%
+dant-backend-db-1,66.80%,91.12MiB / 1.86GiB,4.78%
+Timestamp: 2026-12-12T00:29:04+07:00
+dant-customer-web-1,0.03%,61.65MiB / 1.86GiB,3.24%
+dant-admin-web-1,0.00%,58.76MiB / 1.86GiB,3.08%
+dant-backend-1,86.64%,104.7MiB / 1.86GiB,5.50%
+dant-customer-db-1,0.00%,19.07MiB / 1.86GiB,1.00%
+dant-backend-db-1,55.76%,92.82MiB / 1.86GiB,4.87%
+Timestamp: 2026-12-12T00:29:10+07:00
+dant-customer-web-1,0.12%,62.31MiB / 1.86GiB,3.27%
+dant-admin-web-1,0.00%,59.52MiB / 1.86GiB,3.12%
+dant-backend-1,88.01%,104.9MiB / 1.86GiB,5.51%
+dant-customer-db-1,0.00%,18.87MiB / 1.86GiB,0.99%
+dant-backend-db-1,65.46%,94.95MiB / 1.86GiB,4.98%
+Timestamp: 2026-12-12T00:29:17+07:00
+dant-customer-web-1,0.00%,62.31MiB / 1.86GiB,3.27%
+dant-admin-web-1,0.00%,59.52MiB / 1.86GiB,3.12%
+dant-backend-1,86.15%,105.1MiB / 1.86GiB,5.52%
+dant-customer-db-1,0.78%,21.73MiB / 1.86GiB,1.14%
+dant-backend-db-1,50.02%,91.45MiB / 1.86GiB,4.80%
+Timestamp: 2026-12-12T00:29:24+07:00
+dant-customer-web-1,0.00%,55.71MiB / 1.86GiB,2.92%
+dant-admin-web-1,0.00%,59.42MiB / 1.86GiB,3.12%
+dant-backend-1,84.00%,104.8MiB / 1.86GiB,5.50%
+dant-customer-db-1,0.00%,18.83MiB / 1.86GiB,0.99%
+dant-backend-db-1,58.23%,88.14MiB / 1.86GiB,4.63%
+Timestamp: 2026-12-12T00:29:31+07:00
+dant-customer-web-1,0.01%,58.09MiB / 1.86GiB,3.05%
+dant-admin-web-1,0.00%,59.42MiB / 1.86GiB,3.12%
+dant-backend-1,81.66%,105.7MiB / 1.86GiB,5.55%
+dant-customer-db-1,0.01%,20.15MiB / 1.86GiB,1.06%
+dant-backend-db-1,65.39%,86.79MiB / 1.86GiB,4.56%
+Timestamp: 2026-12-12T00:29:38+07:00
+dant-customer-web-1,0.00%,47.19MiB / 1.86GiB,2.48%
+dant-admin-web-1,4.65%,93.35MiB / 1.86GiB,4.90%
+dant-backend-1,92.70%,153.1MiB / 1.86GiB,8.04%
+dant-customer-db-1,2.92%,19.95MiB / 1.86GiB,1.05%
+dant-backend-db-1,51.14%,85.05MiB / 1.86GiB,4.46%
+Timestamp: 2026-12-12T00:29:46+07:00
+dant-customer-web-1,0.01%,89.62MiB / 1.86GiB,4.70%
+dant-admin-web-1,2.36%,93.41MiB / 1.86GiB,4.90%
+dant-backend-1,83.59%,153.2MiB / 1.86GiB,8.04%
+dant-customer-db-1,0.00%,14.37MiB / 1.86GiB,0.75%
+dant-backend-db-1,53.56%,87.56MiB / 1.86GiB,4.60%
+Timestamp: 2026-12-12T00:29:53+07:00
+dant-customer-web-1,0.02%,87.65MiB / 1.86GiB,4.60%
+dant-admin-web-1,22.19%,68.68MiB / 1.86GiB,3.61%
+dant-backend-1,66.23%,110.8MiB / 1.86GiB,5.82%
+dant-customer-db-1,6.73%,15.31MiB / 1.86GiB,0.80%
+dant-backend-db-1,56.34%,91.16MiB / 1.86GiB,4.78%
+Timestamp: 2026-12-12T00:30:00+07:00
+dant-customer-web-1,0.00%,87.75MiB / 1.86GiB,4.61%
+dant-admin-web-1,0.00%,68.68MiB / 1.86GiB,3.61%
+dant-backend-1,243.88%,110.5MiB / 1.86GiB,5.80%
+dant-customer-db-1,0.02%,15.03MiB / 1.86GiB,0.79%
+dant-backend-db-1,95.39%,87.33MiB / 1.86GiB,4.58%
+Timestamp: 2026-12-12T00:30:08+07:00
+dant-customer-web-1,0.35%,87.75MiB / 1.86GiB,4.61%
+dant-admin-web-1,22.30%,81.07MiB / 1.86GiB,4.26%
+dant-backend-1,72.69%,110.6MiB / 1.86GiB,5.81%
+dant-customer-db-1,0.28%,15.07MiB / 1.86GiB,0.79%
+dant-backend-db-1,61.33%,87.21MiB / 1.86GiB,4.58%
+Timestamp: 2026-12-12T00:30:15+07:00
+dant-customer-web-1,0.00%,89.4MiB / 1.86GiB,4.69%
+dant-admin-web-1,0.00%,70.42MiB / 1.86GiB,3.70%
+dant-backend-1,78.52%,110.7MiB / 1.86GiB,5.81%
+dant-customer-db-1,0.00%,15.07MiB / 1.86GiB,0.79%
+dant-backend-db-1,56.99%,86.47MiB / 1.86GiB,4.54%
+Timestamp: 2026-12-12T00:30:22+07:00
+dant-customer-web-1,0.02%,89.41MiB / 1.86GiB,4.69%
+dant-admin-web-1,0.00%,70.42MiB / 1.86GiB,3.70%
+dant-backend-1,88.22%,110.4MiB / 1.86GiB,5.80%
+dant-customer-db-1,0.00%,15.07MiB / 1.86GiB,0.79%
+dant-backend-db-1,67.79%,86.61MiB / 1.86GiB,4.55%
+Timestamp: 2026-12-12T00:30:30+07:00
+dant-customer-web-1,0.00%,89.44MiB / 1.86GiB,4.69%
+dant-admin-web-1,0.00%,69.82MiB / 1.86GiB,3.66%
+dant-backend-1,70.69%,110.6MiB / 1.86GiB,5.80%
+dant-customer-db-1,0.01%,15.18MiB / 1.86GiB,0.80%
+dant-backend-db-1,57.82%,86.77MiB / 1.86GiB,4.55%
+Timestamp: 2026-12-12T00:30:37+07:00
+dant-customer-web-1,0.00%,89.44MiB / 1.86GiB,4.69%
+dant-admin-web-1,0.00%,69.82MiB / 1.86GiB,3.66%
+dant-backend-1,82.02%,110.5MiB / 1.86GiB,5.80%
+dant-customer-db-1,0.01%,15.18MiB / 1.86GiB,0.80%
+dant-backend-db-1,64.06%,88.43MiB / 1.86GiB,4.64%
+Timestamp: 2026-12-12T00:30:44+07:00
+dant-customer-web-1,0.00%,89.46MiB / 1.86GiB,4.70%
+dant-admin-web-1,0.00%,70.09MiB / 1.86GiB,3.68%
+dant-backend-1,74.23%,111MiB / 1.86GiB,5.83%
+dant-customer-db-1,0.00%,15.24MiB / 1.86GiB,0.80%
+dant-backend-db-1,70.82%,90.3MiB / 1.86GiB,4.74%
+Timestamp: 2026-12-12T00:30:51+07:00
+dant-customer-web-1,0.00%,89.46MiB / 1.86GiB,4.70%
+dant-admin-web-1,0.00%,71.05MiB / 1.86GiB,3.73%
+dant-backend-1,79.76%,111.3MiB / 1.86GiB,5.84%
+dant-customer-db-1,0.00%,15.24MiB / 1.86GiB,0.80%
+dant-backend-db-1,60.58%,87.98MiB / 1.86GiB,4.62%
+Timestamp: 2026-12-12T00:30:59+07:00
+dant-customer-web-1,0.00%,89.51MiB / 1.86GiB,4.70%
+dant-admin-web-1,0.00%,70.6MiB / 1.86GiB,3.71%
+dant-backend-1,90.94%,111.4MiB / 1.86GiB,5.85%
+dant-customer-db-1,0.01%,15.24MiB / 1.86GiB,0.80%
+dant-backend-db-1,46.96%,88.18MiB / 1.86GiB,4.63%
+Timestamp: 2026-12-12T00:31:06+07:00
+dant-customer-web-1,0.00%,89.51MiB / 1.86GiB,4.70%
+dant-admin-web-1,0.00%,70.6MiB / 1.86GiB,3.71%
+dant-backend-1,74.42%,111.3MiB / 1.86GiB,5.84%
+dant-customer-db-1,0.00%,15.24MiB / 1.86GiB,0.80%
+dant-backend-db-1,68.76%,88.18MiB / 1.86GiB,4.63%
+Timestamp: 2026-12-12T00:31:14+07:00
+dant-customer-web-1,0.01%,80.93MiB / 1.86GiB,4.25%
+dant-admin-web-1,12.47%,87.15MiB / 1.86GiB,4.57%
+dant-backend-1,58.45%,121.6MiB / 1.86GiB,6.38%
+dant-customer-db-1,0.00%,19.41MiB / 1.86GiB,1.02%
+dant-backend-db-1,39.76%,78.19MiB / 1.86GiB,4.10%
+Timestamp: 2026-12-12T00:31:21+07:00
+dant-customer-web-1,0.00%,80.93MiB / 1.86GiB,4.25%
+dant-admin-web-1,0.00%,87.15MiB / 1.86GiB,4.57%
+dant-backend-1,86.42%,133.6MiB / 1.86GiB,7.01%
+dant-customer-db-1,0.00%,20.04MiB / 1.86GiB,1.05%
+dant-backend-db-1,63.53%,77.05MiB / 1.86GiB,4.04%
+Timestamp: 2026-12-12T00:31:29+07:00
+dant-customer-web-1,23.13%,81.09MiB / 1.86GiB,4.26%
+dant-admin-web-1,26.79%,87.42MiB / 1.86GiB,4.59%
+dant-backend-1,64.80%,143.1MiB / 1.86GiB,7.51%
+dant-customer-db-1,0.01%,19.48MiB / 1.86GiB,1.02%
+dant-backend-db-1,62.47%,76.63MiB / 1.86GiB,4.02%
+Timestamp: 2026-12-12T00:31:36+07:00
+dant-customer-web-1,0.00%,81.01MiB / 1.86GiB,4.25%
+dant-admin-web-1,0.00%,87.42MiB / 1.86GiB,4.59%
+dant-backend-1,79.50%,133.8MiB / 1.86GiB,7.02%
+dant-customer-db-1,0.01%,19.48MiB / 1.86GiB,1.02%
+dant-backend-db-1,64.01%,76.71MiB / 1.86GiB,4.03%
+Timestamp: 2026-12-12T00:31:43+07:00
+dant-customer-web-1,0.12%,81.02MiB / 1.86GiB,4.25%
+dant-admin-web-1,0.00%,87.42MiB / 1.86GiB,4.59%
+dant-backend-1,77.03%,134.3MiB / 1.86GiB,7.05%
+dant-customer-db-1,7.83%,19.56MiB / 1.86GiB,1.03%
+dant-backend-db-1,57.63%,78.13MiB / 1.86GiB,4.10%
+Timestamp: 2026-12-12T00:31:50+07:00
+dant-customer-web-1,0.01%,81.05MiB / 1.86GiB,4.25%
+dant-admin-web-1,0.01%,86.99MiB / 1.86GiB,4.57%
+dant-backend-1,72.16%,134.2MiB / 1.86GiB,7.04%
+dant-customer-db-1,0.06%,19.8MiB / 1.86GiB,1.04%
+dant-backend-db-1,79.49%,76.91MiB / 1.86GiB,4.04%
+Timestamp: 2026-12-12T00:31:57+07:00
+dant-customer-web-1,0.00%,81.05MiB / 1.86GiB,4.25%
+dant-admin-web-1,0.00%,86.99MiB / 1.86GiB,4.57%
+dant-backend-1,92.16%,134MiB / 1.86GiB,7.03%
+dant-customer-db-1,0.00%,19.56MiB / 1.86GiB,1.03%
+dant-backend-db-1,54.43%,76.86MiB / 1.86GiB,4.03%
+Timestamp: 2026-12-12T00:32:05+07:00
+dant-customer-web-1,0.00%,81.14MiB / 1.86GiB,4.26%
+dant-admin-web-1,0.00%,87.9MiB / 1.86GiB,4.61%
+dant-backend-1,79.05%,134.4MiB / 1.86GiB,7.05%
+dant-customer-db-1,8.76%,19.79MiB / 1.86GiB,1.04%
+dant-backend-db-1,63.33%,77.58MiB / 1.86GiB,4.07%
+Timestamp: 2026-12-12T00:32:12+07:00
+dant-customer-web-1,0.00%,81.14MiB / 1.86GiB,4.26%
+dant-admin-web-1,0.00%,87.9MiB / 1.86GiB,4.61%
+dant-backend-1,70.41%,134.4MiB / 1.86GiB,7.05%
+dant-customer-db-1,0.00%,19.62MiB / 1.86GiB,1.03%
+dant-backend-db-1,84.10%,80.52MiB / 1.86GiB,4.23%
+Timestamp: 2026-12-12T00:32:19+07:00
+dant-customer-web-1,0.12%,81.25MiB / 1.86GiB,4.26%
+dant-admin-web-1,0.00%,87.73MiB / 1.86GiB,4.60%
+dant-backend-1,79.35%,134.3MiB / 1.86GiB,7.05%
+dant-customer-db-1,7.33%,19.83MiB / 1.86GiB,1.04%
+dant-backend-db-1,56.48%,77.22MiB / 1.86GiB,4.05%
+Timestamp: 2026-12-12T00:32:26+07:00
+dant-customer-web-1,0.00%,81.25MiB / 1.86GiB,4.26%
+dant-admin-web-1,0.00%,87.73MiB / 1.86GiB,4.60%
+dant-backend-1,84.36%,134.4MiB / 1.86GiB,7.05%
+dant-customer-db-1,0.41%,20.21MiB / 1.86GiB,1.06%
+dant-backend-db-1,52.66%,78.78MiB / 1.86GiB,4.14%
+Timestamp: 2026-12-12T00:32:34+07:00
+dant-customer-web-1,0.00%,81.34MiB / 1.86GiB,4.27%
+dant-admin-web-1,0.00%,87.96MiB / 1.86GiB,4.62%
+dant-backend-1,80.63%,135MiB / 1.86GiB,7.09%
+dant-customer-db-1,0.02%,19.83MiB / 1.86GiB,1.04%
+dant-backend-db-1,42.67%,80.54MiB / 1.86GiB,4.23%
+Timestamp: 2026-12-12T00:32:41+07:00
+dant-customer-web-1,0.00%,81.34MiB / 1.86GiB,4.27%
+dant-admin-web-1,0.00%,87.96MiB / 1.86GiB,4.62%
+dant-backend-1,80.89%,135.1MiB / 1.86GiB,7.09%
+dant-customer-db-1,7.23%,20.04MiB / 1.86GiB,1.05%
+dant-backend-db-1,65.55%,80.9MiB / 1.86GiB,4.25%
+Timestamp: 2026-12-12T00:32:48+07:00
+dant-customer-web-1,0.30%,88.52MiB / 1.86GiB,4.65%
+dant-admin-web-1,47.57%,88.04MiB / 1.86GiB,4.62%
+dant-backend-1,65.81%,116.3MiB / 1.86GiB,6.11%
+dant-customer-db-1,0.00%,19.83MiB / 1.86GiB,1.04%
+dant-backend-db-1,44.64%,87.21MiB / 1.86GiB,4.58%
+Timestamp: 2026-12-12T00:32:55+07:00
+dant-customer-web-1,0.00%,88.52MiB / 1.86GiB,4.65%
+dant-admin-web-1,0.00%,88.04MiB / 1.86GiB,4.62%
+dant-backend-1,84.65%,108.5MiB / 1.86GiB,5.70%
+dant-customer-db-1,7.25%,14.17MiB / 1.86GiB,0.74%
+dant-backend-db-1,68.02%,86.12MiB / 1.86GiB,4.52%
+Timestamp: 2026-12-12T00:33:03+07:00
+dant-customer-web-1,22.48%,88.87MiB / 1.86GiB,4.66%
+dant-admin-web-1,0.00%,88.04MiB / 1.86GiB,4.62%
+dant-backend-1,88.44%,108.4MiB / 1.86GiB,5.69%
+dant-customer-db-1,0.00%,14.25MiB / 1.86GiB,0.75%
+dant-backend-db-1,53.56%,84.51MiB / 1.86GiB,4.44%
+Timestamp: 2026-12-12T00:33:10+07:00
+dant-customer-web-1,0.01%,88.56MiB / 1.86GiB,4.65%
+dant-admin-web-1,0.00%,88.49MiB / 1.86GiB,4.65%
+dant-backend-1,0.00%,108MiB / 1.86GiB,5.67%
+dant-customer-db-1,0.00%,14.43MiB / 1.86GiB,0.76%
+dant-backend-db-1,6.36%,84.23MiB / 1.86GiB,4.42%
+Timestamp: 2026-12-12T00:33:17+07:00
+dant-customer-web-1,18.92%,90.64MiB / 1.86GiB,4.76%
+dant-admin-web-1,0.00%,88.49MiB / 1.86GiB,4.65%
+dant-backend-1,0.00%,108MiB / 1.86GiB,5.67%
+dant-customer-db-1,0.00%,14.64MiB / 1.86GiB,0.77%
+dant-backend-db-1,0.03%,84.14MiB / 1.86GiB,4.42%

@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Mixed Workload Test Report</title>
+  <style>
+    :root { color-scheme: light; font-family: Segoe UI, Arial, sans-serif; color: #252525; background: #f5f6f8; }
+    body { margin: 0; padding: 40px 20px; }
+    main { max-width: 860px; margin: 0 auto; }
+    h1 { margin: 0 0 8px; font-size: 28px; }
+    .subtitle { margin: 0 0 24px; color: #667085; }
+    .card { overflow: hidden; border: 1px solid #e4e7ec; border-radius: 12px; background: #fff; box-shadow: 0 2px 8px #1018280d; }
+    table { width: 100%; border-collapse: collapse; }
+    th, td { padding: 16px 20px; border-bottom: 1px solid #eaecf0; text-align: left; }
+    th { background: #f9fafb; color: #475467; font-size: 13px; font-weight: 600; }
+    td:last-child { text-align: right; font-variant-numeric: tabular-nums; font-weight: 600; }
+    tr:last-child td { border-bottom: 0; }
+    .note { margin-top: 16px; color: #667085; font-size: 13px; }
+    @media (max-width: 520px) { body { padding: 24px 12px; } th, td { padding: 13px 12px; } }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Mixed Workload Test Report</h1>
+    <p class="subtitle">Aggregated K6 performance results</p>
+    <section class="card">
+      <table>
+        <thead><tr><th>Metric</th><th>Result</th></tr></thead>
+        <tbody>
+          <tr><td>Total Requests</td><td>57512</td></tr>
+          <tr><td>Error Rate</td><td>0.00%</td></tr>
+          <tr><td>Avg Response Time</td><td>259.97 ms</td></tr>
+          <tr><td>P95 Response Time</td><td>398.29 ms</td></tr>
+          <tr><td>Checks Pass Rate</td><td>100.00%</td></tr>
+        </tbody>
+      </table>
+    </section>
+    <p class="note">Thresholds: error rate &lt; 1%, P95 &lt; 500 ms, checks pass rate &gt; 99%.</p>
+  </main>
+</body>
+</html>
