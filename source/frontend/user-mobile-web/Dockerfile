@@ -17,7 +17,7 @@ WORKDIR /app
 ARG VITE_API_BASE_URL
 ENV VITE_API_BASE_URL=$VITE_API_BASE_URL
 COPY . .
-RUN BETTER_AUTH_SECRET=build-only-placeholder \
+RUN BETTER_AUTH_SECRET=3fabc0454cb6c85a23518d10996f75dbf55af7e8c526daddb5ed3e8ff47f29cc \
   DATABASE_URL=postgresql://build:build@127.0.0.1:5432/build \
   pnpm build
 
