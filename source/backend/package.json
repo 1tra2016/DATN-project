@@ -13,6 +13,7 @@
     "start:debug": "nest start --debug --watch --exec \"node -r tsconfig-paths/register\"",
     "start:prod": "node dist/main",
     "seed": "npm run build && node --env-file=.env dist/config/seed.js",
+    "seed:menu": "npm run build && node --env-file=.env dist/config/seed-menu.js",
     "lint": "eslint \"{src,apps,libs,test}/**/*.ts\" --fix",
     "test": "jest",
     "test:watch": "jest --watch",
