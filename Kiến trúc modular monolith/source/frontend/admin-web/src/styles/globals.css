@@ -1,0 +1,61 @@
+/**
+ * Global stylesheet — điểm vào CSS của app.
+ *
+ * Thứ tự bắt buộc: mọi @import phải đứng đầu file.
+ *   1. Tailwind core + plugin
+ *   2. Theme (bảng màu) & Typography của dự án
+ * Sau đó tới custom variant và lớp base reset.
+ */
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+@import "./theme.css";
+@import "./typography.css";
+
+@custom-variant dark (&:is(.dark *));
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  body {
+    @apply bg-background text-foreground;
+  }
+  html {
+    @apply font-sans;
+  }
+}
+
+@utility custom-scrollbar {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(224, 122, 95, 0.3) transparent;
+
+  &::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+  &::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  &::-webkit-scrollbar-thumb {
+    background-color: rgba(224, 122, 95, 0.3);
+    border-radius: 9999px;
+  }
+  &::-webkit-scrollbar-thumb:hover {
+    background-color: rgba(224, 122, 95, 0.5);
+  }
+}
+
+@keyframes cancellation-request-pulse {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 rgb(220 38 38 / 0.15);
+  }
+  50% {
+    box-shadow: 0 0 0 6px rgb(220 38 38 / 0.3);
+  }
+}
+
+@utility animate-cancellation-request-pulse {
+  animation: cancellation-request-pulse 1s ease-in-out 3;
+}

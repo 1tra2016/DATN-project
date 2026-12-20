@@ -1,0 +1,3226 @@
+{
+  "openapi": "3.0.0",
+  "paths": {
+    "/api": {
+      "get": {
+        "operationId": "AppController_getHello",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Health check endpoint",
+        "tags": [
+          "Health"
+        ]
+      }
+    },
+    "/api/auth/login": {
+      "post": {
+        "operationId": "AuthController_login",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LoginDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Login successful — returns access token and sets refresh token in httpOnly cookie",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TokenResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Invalid credentials (generic error message)"
+          }
+        },
+        "summary": "Login with email and password",
+        "tags": [
+          "Auth"
+        ]
+      }
+    },
+    "/api/auth/refresh": {
+      "post": {
+        "operationId": "AuthController_refresh",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Token refresh successful — returns new access token and updates refresh token cookie",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TokenResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Invalid, expired, or revoked refresh token"
+          }
+        },
+        "summary": "Refresh access token using a valid refresh token",
+        "tags": [
+          "Auth"
+        ]
+      }
+    },
+    "/api/auth/logout": {
+      "post": {
+        "operationId": "AuthController_logout",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Logout successful — refresh token revoked"
+          },
+          "401": {
+            "description": "Missing or invalid access token"
+          }
+        },
+        "security": [
+          {
+            "JWT-auth": []
+          }
+        ],
+        "summary": "Logout — revoke refresh token",
+        "tags": [
+          "Auth"
+        ]
+      }
+    },
+    "/api/auth/profile": {
+      "get": {
+        "operationId": "AuthController_getProfile",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Returns user profile (without password hash)"
+          },
+          "401": {
+            "description": "Missing or invalid access token"
+          }
+        },
+        "security": [
+          {
+            "JWT-auth": []
+          }
+        ],
+        "summary": "Get current authenticated user profile",
+        "tags": [
+          "Auth"
+        ]
+      },
+      "patch": {
+        "operationId": "AuthController_updateProfile",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateProfileDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Profile updated successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input data"
+          },
+          "401": {
+            "description": "Missing or invalid access token"
+          },
+          "409": {
+            "description": "Phone number already exists"
+          }
+        },
+        "security": [
+          {
+            "JWT-auth": []
+          }
+        ],
+        "summary": "Update current authenticated user profile (fullName and phone only)",
+        "tags": [
+          "Auth"
+        ]
+      }
+    },
+    "/api/auth/password/verify-password": {
+      "post": {
+        "operationId": "AuthController_changePasswordRequest",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OldPasswordDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Old password is correct"
+          },
+          "400": {
+            "description": "Old password is incorrect"
+          }
+        },
+        "security": [
+          {
+            "JWT-auth": []
+          }
+        ],
+        "summary": "Verify old password of user before update password",
+        "tags": [
+          "Auth"
+        ]
+      }
+    },
+    "/api/auth/password/verify-otp": {
+      "post": {
+        "operationId": "AuthController_changePasswordVerify",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NewPasswordAndOtpDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "otp is correct"
+          },
+          "400": {
+            "description": "otp does not exist"
+          }
+        },
+        "summary": "Verify otp before update password",
+        "tags": [
+          "Auth"
+        ]
+      }
+    },
+    "/api/auth/password/forgot": {
+      "post": {
+        "operationId": "AuthController_forgetPassword",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EmailDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "otp was sent to email"
+          },
+          "400": {
+            "description": "email does not exist"
+          }
+        },
+        "summary": "Reset password",
+        "tags": [
+          "Auth"
+        ]
+      }
+    },
+    "/api/users": {
+      "post": {
+        "description": "An initial password is generated server-side. The user can set a password through the forgot-password flow.",
+        "operationId": "UserController_create",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateUserDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "User created successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserResponseDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "User email or phone already exists"
+          }
+        },
+        "security": [
+          {
+            "JWT-auth": []
+          }
+        ],
+        "summary": "Create a new user",
+        "tags": [
+          "Users"
+        ]
+      },
+      "get": {
+        "operationId": "UserController_findAll",
+        "parameters": [
+          {
+            "name": "search",
+            "required": false,
+            "in": "query",
+            "description": "Search by username or email",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "role",
+            "required": false,
+            "in": "query",
+            "description": "Filter by role",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "OWNER",
+                "STAFF"
+              ]
+            }
+          },
+          {
+            "name": "isActive",
+            "required": false,
+            "in": "query",
+            "description": "Filter by active status",
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "sortBy",
+            "required": false,
+            "in": "query",
+            "description": "Sort by field",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "createdAt",
+                "email",
+                "fullName"
+              ]
+            }
+          },
+          {
+            "name": "sortOrder",
+            "required": false,
+            "in": "query",
+            "description": "Sort order",
+            "schema": {
+              "default": "DESC",
+              "type": "string",
+              "enum": [
+                "ASC",
+                "DESC"
+              ]
+            }
+          },
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "description": "Page number",
+            "schema": {
+              "default": 1,
+              "type": "number"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "description": "Items per page",
+            "schema": {
+              "default": 10,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Returns filtered users",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/UserResponseDto"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "JWT-auth": []
+          }
+        ],
+        "summary": "List all users with filters",
+        "tags": [
+          "Users"
+        ]
+      }
+    },
+    "/api/users/{id}": {
+      "get": {
+        "operationId": "UserController_findOne",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "description": "User id",
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "User found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserResponseDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "User not found"
+          }
+        },
+        "security": [
+          {
+            "JWT-auth": []
+          }
+        ],
+        "summary": "Get a single user by id",
+        "tags": [
+          "Users"
+        ]
+      },
+      "patch": {
+        "operationId": "UserController_update",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "description": "User id",
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateUserDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "User updated successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserResponseDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "User not found"
+          },
+          "409": {
+            "description": "User email already exists"
+          }
+        },
+        "security": [
+          {
+            "JWT-auth": []
+          }
+        ],
+        "summary": "Update user information",
+        "tags": [
+          "Users"
+        ]
+      },
+      "delete": {
+        "operationId": "UserController_remove",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "description": "user id",
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "User deleted successfully"
+          },
+          "400": {
+            "description": "Can not delete user still active"
+          },
+          "404": {
+            "description": "User not found"
+          }
+        },
+        "security": [
+          {
+            "JWT-auth": []
+          }
+        ],
+        "summary": "Delete a user (block if user still active)",
+        "tags": [
+          "Users"
+        ]
+      }
+    },
+    "/api/users/toggle-activate/{id}": {
+      "patch": {
+        "operationId": "UserController_toggleActivate",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "description": "User id",
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ToggleActivateDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "User updated active status successfully"
+          },
+          "404": {
+            "description": "User not found"
+          },
+          "409": {
+            "description": "User email already exists"
+          }
+        },
+        "security": [
+          {
+            "JWT-auth": []
+          }
+        ],
+        "summary": "Update user active status",
+        "tags": [
+          "Users"
+        ]
+      }
+    },
+    "/api/categories": {
+      "post": {
+        "operationId": "CategoriesController_create",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateCategoryDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Category created successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Category"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation error"
+          },
+          "409": {
+            "description": "Category name already exists"
+          }
+        },
+        "security": [
+          {
+            "JWT-auth": []
+          }
+        ],
+        "summary": "Create a new category",
+        "tags": [
+          "Categories"
+        ]
+      },
+      "get": {
+        "operationId": "CategoriesController_findAll",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "List of categories",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Category"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "summary": "Get all categories",
+        "tags": [
+          "Categories"
+        ]
+      }
+    },
+    "/api/categories/{id}": {
+      "get": {
+        "operationId": "CategoriesController_findById",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Category found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Category"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Category not found"
+          }
+        },
+        "security": [
+          {
+            "JWT-auth": []
+          }
+        ],
+        "summary": "Get category by ID",
+        "tags": [
+          "Categories"
+        ]
+      },
+      "patch": {
+        "operationId": "CategoriesController_update",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateCategoryDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Category updated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Category"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Category not found"
+          }
+        },
+        "security": [
+          {
+            "JWT-auth": []
+          }
+        ],
+        "summary": "Update category by ID",
+        "tags": [
+          "Categories"
+        ]
+      },
+      "delete": {
+        "operationId": "CategoriesController_delete",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Category deleted"
+          },
+          "404": {
+            "description": "Category not found"
+          }
+        },
+        "security": [
+          {
+            "JWT-auth": []
+          }
+        ],
+        "summary": "Delete category by ID",
+        "tags": [
+          "Categories"
+        ]
+      }
+    },
+    "/api/items": {
+      "post": {
+        "operationId": "ItemsAdminController_create",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateItemDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Item created successfully"
+          },
+          "400": {
+            "description": "Validation error"
+          },
+          "404": {
+            "description": "Category not found"
+          }
+        },
+        "security": [
+          {
+            "JWT-auth": []
+          }
+        ],
+        "summary": "Create a new menu item",
+        "tags": [
+          "Items (Admin)"
+        ]
+      },
+      "get": {
+        "operationId": "ItemsAdminController_findAll",
+        "parameters": [
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "default": 1,
+              "example": 1,
+              "type": "number"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "default": 20,
+              "example": 20,
+              "type": "number"
+            }
+          },
+          {
+            "name": "search",
+            "required": false,
+            "in": "query",
+            "description": "Search by item name (ILIKE)",
+            "schema": {
+              "example": "coffee",
+              "type": "string"
+            }
+          },
+          {
+            "name": "categoryId",
+            "required": false,
+            "in": "query",
+            "description": "Filter by category ID",
+            "schema": {
+              "example": 1,
+              "type": "number"
+            }
+          },
+          {
+            "name": "sortBy",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "example": "price",
+              "type": "string",
+              "enum": [
+                "price",
+                "name",
+                "createdAt"
+              ]
+            }
+          },
+          {
+            "name": "sortOrder",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "example": "ASC",
+              "type": "string",
+              "enum": [
+                "ASC",
+                "DESC"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Paginated list of items"
+          }
+        },
+        "security": [
+          {
+            "JWT-auth": []
+          }
+        ],
+        "summary": "List all items with pagination, search, and filter",
+        "tags": [
+          "Items (Admin)"
+        ]
+      }
+    },
+    "/api/items/{id}": {
+      "get": {
+        "operationId": "ItemsAdminController_findById",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "description": "Item ID",
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Item found"
+          },
+          "404": {
+            "description": "Item not found"
+          }
+        },
+        "security": [
+          {
+            "JWT-auth": []
+          }
+        ],
+        "summary": "Get a single item by ID",
+        "tags": [
+          "Items (Admin)"
+        ]
+      },
+      "patch": {
+        "operationId": "ItemsAdminController_update",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "description": "Item ID",
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateItemDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Item updated successfully"
+          },
+          "404": {
+            "description": "Item or category not found"
+          }
+        },
+        "security": [
+          {
+            "JWT-auth": []
+          }
+        ],
+        "summary": "Update item information",
+        "tags": [
+          "Items (Admin)"
+        ]
+      },
+      "delete": {
+        "operationId": "ItemsAdminController_remove",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "description": "Item ID",
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Item deleted successfully"
+          },
+          "404": {
+            "description": "Item not found"
+          }
+        },
+        "security": [
+          {
+            "JWT-auth": []
+          }
+        ],
+        "summary": "Soft-delete a menu item",
+        "tags": [
+          "Items (Admin)"
+        ]
+      }
+    },
+    "/api/items/{id}/availability": {
+      "patch": {
+        "operationId": "ItemsAdminController_toggleAvailability",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "description": "Item ID",
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ToggleAvailabilityDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Availability toggled"
+          },
+          "404": {
+            "description": "Item not found"
+          }
+        },
+        "security": [
+          {
+            "JWT-auth": []
+          }
+        ],
+        "summary": "Toggle item In Stock / Out of Stock",
+        "tags": [
+          "Items (Admin)"
+        ]
+      }
+    },
+    "/api/customer/items": {
+      "get": {
+        "operationId": "ItemsCustomerController_findAll",
+        "parameters": [
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "default": 1,
+              "example": 1,
+              "type": "number"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "default": 20,
+              "example": 20,
+              "type": "number"
+            }
+          },
+          {
+            "name": "search",
+            "required": false,
+            "in": "query",
+            "description": "Search by item name (ILIKE)",
+            "schema": {
+              "example": "coffee",
+              "type": "string"
+            }
+          },
+          {
+            "name": "categoryId",
+            "required": false,
+            "in": "query",
+            "description": "Filter by category ID",
+            "schema": {
+              "example": 1,
+              "type": "number"
+            }
+          },
+          {
+            "name": "sortBy",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "example": "price",
+              "type": "string",
+              "enum": [
+                "price",
+                "name",
+                "createdAt"
+              ]
+            }
+          },
+          {
+            "name": "sortOrder",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "example": "ASC",
+              "type": "string",
+              "enum": [
+                "ASC",
+                "DESC"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Paginated list of available items"
+          }
+        },
+        "summary": "Browse menu items (public — no login required)",
+        "tags": [
+          "Customer Menu"
+        ]
+      }
+    },
+    "/api/customer/items/{id}": {
+      "get": {
+        "operationId": "ItemsCustomerController_findById",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "description": "Item ID",
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Item found"
+          },
+          "404": {
+            "description": "Item not found"
+          }
+        },
+        "summary": "Get item detail (public — no login required)",
+        "tags": [
+          "Customer Menu"
+        ]
+      }
+    },
+    "/api/tables": {
+      "post": {
+        "operationId": "TableController_create",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateTableDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Table created successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TableResponseDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Table name already exists"
+          }
+        },
+        "security": [
+          {
+            "JWT-auth": []
+          }
+        ],
+        "summary": "Create a new table with auto-generated QR-ready UUID",
+        "tags": [
+          "Tables"
+        ]
+      },
+      "get": {
+        "operationId": "TableController_findAll",
+        "parameters": [
+          {
+            "name": "status",
+            "required": false,
+            "in": "query",
+            "description": "Filter by table status",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "AVAILABLE",
+                "CLOSED",
+                "OCCUPIED"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Returns all tables",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/TableResponseDto"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "JWT-auth": []
+          }
+        ],
+        "summary": "List all tables with optional status filter",
+        "tags": [
+          "Tables"
+        ]
+      }
+    },
+    "/api/tables/join/{miniUuid}": {
+      "get": {
+        "operationId": "TableController_join",
+        "parameters": [
+          {
+            "name": "miniUuid",
+            "required": true,
+            "in": "path",
+            "description": "Public table code",
+            "schema": {
+              "example": "TB23U6A8QK",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "302": {
+            "description": "Redirects to the customer app with the internal table UUID"
+          },
+          "404": {
+            "description": "Table code is invalid or the table is closed"
+          }
+        },
+        "security": [
+          {
+            "JWT-auth": []
+          }
+        ],
+        "summary": "Validate a public table code and redirect to the customer app",
+        "tags": [
+          "Tables"
+        ]
+      }
+    },
+    "/api/tables/{miniUuid}/qr": {
+      "get": {
+        "operationId": "TableController_getQrCode",
+        "parameters": [
+          {
+            "name": "miniUuid",
+            "required": true,
+            "in": "path",
+            "description": "Public table code",
+            "schema": {
+              "example": "TB23U6A8QK",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "QR code image"
+          },
+          "404": {
+            "description": "Table code not found"
+          }
+        },
+        "security": [
+          {
+            "JWT-auth": []
+          }
+        ],
+        "summary": "Generate a PNG QR code for a table join URL",
+        "tags": [
+          "Tables"
+        ]
+      }
+    },
+    "/api/tables/{id}": {
+      "get": {
+        "operationId": "TableController_findOne",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "description": "Table UUID",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Table found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TableResponseDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Table not found"
+          }
+        },
+        "security": [
+          {
+            "JWT-auth": []
+          }
+        ],
+        "summary": "Get a single table by UUID",
+        "tags": [
+          "Tables"
+        ]
+      },
+      "patch": {
+        "operationId": "TableController_update",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "description": "Table UUID",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateTableDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Table updated successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TableResponseDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Table not found"
+          },
+          "409": {
+            "description": "Table name already exists"
+          }
+        },
+        "security": [
+          {
+            "JWT-auth": []
+          }
+        ],
+        "summary": "Update table name and/or capacity (QR unchanged)",
+        "tags": [
+          "Tables"
+        ]
+      },
+      "delete": {
+        "operationId": "TableController_remove",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "description": "Table UUID",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Table deleted successfully"
+          },
+          "400": {
+            "description": "Table has unpaid orders — cannot delete"
+          },
+          "404": {
+            "description": "Table not found"
+          }
+        },
+        "security": [
+          {
+            "JWT-auth": []
+          }
+        ],
+        "summary": "Delete a table (blocked if it has unpaid orders)",
+        "tags": [
+          "Tables"
+        ]
+      }
+    },
+    "/api/tables/{id}/toggle-status": {
+      "patch": {
+        "operationId": "TableController_toggleStatus",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "description": "Table UUID",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Table status toggled successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TableResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Cannot toggle status of occupied table"
+          },
+          "404": {
+            "description": "Table not found"
+          }
+        },
+        "security": [
+          {
+            "JWT-auth": []
+          }
+        ],
+        "summary": "Toggle table status between AVAILABLE and CLOSED (realtime)",
+        "tags": [
+          "Tables"
+        ]
+      }
+    },
+    "/api/orders": {
+      "post": {
+        "operationId": "OrdersController_createOrder",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateOrderDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Order created successfully; data.trackingCode can be used with GET /api/orders/track/{trackingCode}",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "example": {
+                    "success": true,
+                    "message": "Order placed successfully",
+                    "data": {
+                      "trackingCode": "a1b2c3d4e5f",
+                      "tableId": "a1b2c3d4-e5f6-7890-abcd-ef1234567890",
+                      "status": "NEW",
+                      "totalAmount": "60000.00"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation error or item out of stock"
+          },
+          "404": {
+            "description": "Table not found"
+          }
+        },
+        "summary": "Place a new order (anonymous customer)",
+        "tags": [
+          "Orders"
+        ]
+      },
+      "get": {
+        "operationId": "OrdersController_findAll",
+        "parameters": [
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "default": 1,
+              "example": 1,
+              "type": "number"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20,
+              "example": 20,
+              "type": "number"
+            }
+          },
+          {
+            "name": "status",
+            "required": false,
+            "in": "query",
+            "description": "Filter by order status",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "NEW",
+                "PREPARING",
+                "SERVED",
+                "PAID",
+                "CANCEL"
+              ]
+            }
+          },
+          {
+            "name": "tableId",
+            "required": false,
+            "in": "query",
+            "description": "Filter by table UUID",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "search",
+            "required": false,
+            "in": "query",
+            "description": "Search by order code/ID",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "dateFilter",
+            "required": false,
+            "in": "query",
+            "description": "Filter by date (all, today, week, month)",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "all",
+                "today",
+                "week",
+                "month"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Paginated order list"
+          }
+        },
+        "security": [
+          {
+            "JWT-auth": []
+          }
+        ],
+        "summary": "Get order board (paginated list)",
+        "tags": [
+          "Orders"
+        ]
+      }
+    },
+    "/api/orders/track/{trackingCode}": {
+      "get": {
+        "operationId": "OrdersController_trackOrder",
+        "parameters": [
+          {
+            "name": "trackingCode",
+            "required": true,
+            "in": "path",
+            "description": "Customer-facing order tracking code",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Order details"
+          },
+          "404": {
+            "description": "Order not found"
+          }
+        },
+        "summary": "Track order status by tracking code (anonymous customer)",
+        "tags": [
+          "Orders"
+        ]
+      }
+    },
+    "/api/orders/cancellation-requests/pending": {
+      "get": {
+        "operationId": "OrdersController_listPendingOrderCancellations",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "JWT-auth": []
+          }
+        ],
+        "summary": "List pending order cancellation requests",
+        "tags": [
+          "Orders"
+        ]
+      }
+    },
+    "/api/orders/{id}/cancellation-requests": {
+      "post": {
+        "operationId": "OrdersController_createOrderCancellationRequest",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "description": "Order ID (integer)",
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateOrderCancellationDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          },
+          "409": {
+            "description": "A cancellation request is already pending"
+          }
+        },
+        "security": [
+          {
+            "JWT-auth": []
+          }
+        ],
+        "summary": "Request cancellation of an unpaid order",
+        "tags": [
+          "Orders"
+        ]
+      }
+    },
+    "/api/orders/{id}/cancellation-requests/{requestId}/decision": {
+      "post": {
+        "operationId": "OrdersController_decideOrderCancellationRequest",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "description": "Order ID (integer)",
+            "schema": {
+              "type": "number"
+            }
+          },
+          {
+            "name": "requestId",
+            "required": true,
+            "in": "path",
+            "description": "Cancellation request ID (integer)",
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DecideOrderCancellationDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "JWT-auth": []
+          }
+        ],
+        "summary": "Approve or reject an order cancellation request",
+        "tags": [
+          "Orders"
+        ]
+      }
+    },
+    "/api/orders/{id}": {
+      "get": {
+        "operationId": "OrdersController_findOne",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "description": "Order ID (integer)",
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Order detail"
+          },
+          "404": {
+            "description": "Order not found"
+          }
+        },
+        "security": [
+          {
+            "JWT-auth": []
+          }
+        ],
+        "summary": "Get order detail by ID",
+        "tags": [
+          "Orders"
+        ]
+      }
+    },
+    "/api/orders/{id}/status": {
+      "patch": {
+        "operationId": "OrdersController_updateStatus",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "description": "Order ID (integer)",
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateOrderStatusDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Status updated"
+          },
+          "400": {
+            "description": "Invalid state transition"
+          },
+          "404": {
+            "description": "Order not found"
+          }
+        },
+        "security": [
+          {
+            "JWT-auth": []
+          }
+        ],
+        "summary": "Update order status (state machine)",
+        "tags": [
+          "Orders"
+        ]
+      }
+    },
+    "/api/customer/tables/{tableId}/orders": {
+      "get": {
+        "operationId": "CustomerTableOrdersController_findActiveOrders",
+        "parameters": [
+          {
+            "name": "tableId",
+            "required": true,
+            "in": "path",
+            "description": "Table UUID",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Active table orders with their items"
+          },
+          "404": {
+            "description": "Table not found"
+          }
+        },
+        "summary": "Get unpaid active orders for an occupied table",
+        "tags": [
+          "Customer Tables"
+        ]
+      }
+    },
+    "/api/payments/checkout-table/{tableId}": {
+      "post": {
+        "operationId": "PaymentsController_checkoutTable",
+        "parameters": [
+          {
+            "name": "tableId",
+            "required": true,
+            "in": "path",
+            "description": "Table UUID",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CheckoutTableDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "All orders marked as PAID, table freed"
+          },
+          "400": {
+            "description": "No active orders for this table"
+          },
+          "404": {
+            "description": "Table not found"
+          }
+        },
+        "security": [
+          {
+            "JWT-auth": []
+          }
+        ],
+        "summary": "Bulk checkout: mark all active orders for a table as PAID",
+        "tags": [
+          "Payments"
+        ]
+      }
+    },
+    "/api/payments/checkout-orders": {
+      "post": {
+        "operationId": "PaymentsController_checkoutOrders",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CheckoutOrdersDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Selected orders marked as PAID, table freed if all active orders terminal"
+          },
+          "400": {
+            "description": "Invalid data (e.g. orders already PAID/CANCEL, or orders belong to a different table)"
+          },
+          "404": {
+            "description": "Table or one of the orders not found"
+          }
+        },
+        "security": [
+          {
+            "JWT-auth": []
+          }
+        ],
+        "summary": "Specific orders checkout: mark a list of specific active orders for a table as PAID",
+        "tags": [
+          "Payments"
+        ]
+      }
+    },
+    "/api/payments/staff/checkout": {
+      "post": {
+        "operationId": "PaymentsController_createStaffPayment",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateStaffPaymentDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "JWT-auth": []
+          }
+        ],
+        "summary": "Create a gateway payment for cashier-selected served orders",
+        "tags": [
+          "Payments"
+        ]
+      }
+    },
+    "/api/payments/staff/checkout/{paymentId}/cancel": {
+      "post": {
+        "operationId": "PaymentsController_cancelStaffStripePayment",
+        "parameters": [
+          {
+            "name": "paymentId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "JWT-auth": []
+          }
+        ],
+        "summary": "Expire a canceled cashier Stripe Checkout session",
+        "tags": [
+          "Payments"
+        ]
+      }
+    },
+    "/api/payments/bank-list": {
+      "get": {
+        "operationId": "PaymentsController_getBankList",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "List of available banks returned successfully"
+          }
+        },
+        "summary": "Get list of available banks for payment",
+        "tags": [
+          "Payments"
+        ]
+      }
+    },
+    "/api/payments/customer/methods": {
+      "get": {
+        "operationId": "PaymentsController_listCustomerPaymentMethods",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Available customer payment methods"
+          }
+        },
+        "summary": "List online payment methods available to customers",
+        "tags": [
+          "Payments"
+        ]
+      }
+    },
+    "/api/payments/customer/checkout": {
+      "post": {
+        "operationId": "PaymentsController_createCustomerPayment",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateCustomerPaymentDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Returns the selected provider payment URL"
+          },
+          "400": {
+            "description": "Selected orders are not payable"
+          },
+          "404": {
+            "description": "Table or selected orders not found"
+          }
+        },
+        "summary": "Create an online payment for selected served customer orders",
+        "tags": [
+          "Payments"
+        ]
+      }
+    },
+    "/api/payments/customer/stripe-return": {
+      "get": {
+        "operationId": "PaymentsController_handleCustomerStripeReturn",
+        "parameters": [
+          {
+            "name": "session_id",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Returns the Stripe payment result"
+          }
+        },
+        "summary": "Verify a customer Stripe Checkout return",
+        "tags": [
+          "Payments"
+        ]
+      }
+    },
+    "/api/payments/stripe/webhook": {
+      "post": {
+        "operationId": "PaymentsController_handleStripeWebhook",
+        "parameters": [
+          {
+            "name": "stripe-signature",
+            "required": true,
+            "in": "header",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Stripe event accepted"
+          }
+        },
+        "summary": "Receive signed Stripe Checkout webhook events",
+        "tags": [
+          "Payments"
+        ]
+      }
+    },
+    "/api/payments/customer/vnpay-return": {
+      "get": {
+        "operationId": "PaymentsController_handleCustomerVnpayReturn",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Returns customer payment result"
+          }
+        },
+        "summary": "Verify a customer VNPay return and update selected orders",
+        "tags": [
+          "Payments"
+        ]
+      }
+    },
+    "/api/payments/vnpay-ipn": {
+      "get": {
+        "operationId": "PaymentsController_handleVnpayIpn",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "VNPay IPN acknowledgement"
+          }
+        },
+        "summary": "Receive and verify VNPay IPN notifications",
+        "tags": [
+          "Payments"
+        ]
+      }
+    },
+    "/api/payments/{id}/pay": {
+      "post": {
+        "operationId": "PaymentsController_createPaymentQr",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Get payment-qr successfully"
+          },
+          "400": {
+            "description": "Order status not suitable for payment"
+          },
+          "404": {
+            "description": "Order not found"
+          }
+        },
+        "security": [
+          {
+            "JWT-auth": []
+          }
+        ],
+        "summary": "Specific orders checkout: mark a list of specific active orders for a table as PAID",
+        "tags": [
+          "Payments"
+        ]
+      }
+    },
+    "/api/payments/vnpay-return": {
+      "get": {
+        "description": "Called by VNPay via browser redirect after user completes payment. Used only for displaying payment result, not for updating order.",
+        "operationId": "PaymentsController_handleVnpayReturn",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Payment result returned successfully"
+          }
+        },
+        "summary": "VNPay return URL (frontend redirect)",
+        "tags": [
+          "Payments"
+        ]
+      }
+    },
+    "/api/uploads/presigned-url": {
+      "post": {
+        "operationId": "UploadsController_getPresignedUrl",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreatePresignedUrlDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Presigned URL generated successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PresignedUrlResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid file format or missing configurations"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Access Denied - Owners only"
+          }
+        },
+        "security": [
+          {
+            "JWT-auth": []
+          }
+        ],
+        "summary": "Generate a presigned PUT URL for menu item image upload",
+        "tags": [
+          "Uploads"
+        ]
+      }
+    },
+    "/api/reports/revenue": {
+      "get": {
+        "operationId": "ReportsController_getRevenueReport",
+        "parameters": [
+          {
+            "name": "start",
+            "required": false,
+            "in": "query",
+            "description": "Start date of the reporting period (inclusive).",
+            "schema": {
+              "format": "date",
+              "example": "2026-01-01",
+              "type": "string"
+            }
+          },
+          {
+            "name": "end",
+            "required": false,
+            "in": "query",
+            "description": "End date of the reporting period (inclusive — the whole day is counted).",
+            "schema": {
+              "format": "date",
+              "example": "2026-08-30",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReportResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "JWT-auth": []
+          }
+        ],
+        "summary": "Get revenue report",
+        "tags": [
+          "Reports"
+        ]
+      }
+    },
+    "/api/reports/bestsellers": {
+      "get": {
+        "operationId": "ReportsController_getTopSellingItems",
+        "parameters": [
+          {
+            "name": "start",
+            "required": false,
+            "in": "query",
+            "description": "Start date of the reporting period (inclusive).",
+            "schema": {
+              "format": "date",
+              "example": "2026-01-01",
+              "type": "string"
+            }
+          },
+          {
+            "name": "end",
+            "required": false,
+            "in": "query",
+            "description": "End date of the reporting period (inclusive — the whole day is counted).",
+            "schema": {
+              "format": "date",
+              "example": "2026-08-30",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "JWT-auth": []
+          }
+        ],
+        "summary": "Get top 10 selling items",
+        "tags": [
+          "Reports"
+        ]
+      }
+    },
+    "/api/reports/revenue/trend/week": {
+      "get": {
+        "operationId": "ReportsController_getCurrentWeekRevenueTrend",
+        "parameters": [
+          {
+            "name": "anchor",
+            "required": false,
+            "in": "query",
+            "description": "Anchor day for the daily trend; the API returns the 7 days ending on this date (inclusive).",
+            "schema": {
+              "format": "date",
+              "example": "2026-12-09",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "JWT-auth": []
+          }
+        ],
+        "summary": "Get daily revenue trend for the 7 days ending on the anchor date",
+        "tags": [
+          "Reports"
+        ]
+      }
+    },
+    "/api/reports/revenue/trend/month": {
+      "get": {
+        "operationId": "ReportsController_getMonthRevenueTrend",
+        "parameters": [
+          {
+            "name": "start",
+            "required": false,
+            "in": "query",
+            "description": "Start date of the reporting period (inclusive).",
+            "schema": {
+              "format": "date",
+              "example": "2026-01-01",
+              "type": "string"
+            }
+          },
+          {
+            "name": "end",
+            "required": false,
+            "in": "query",
+            "description": "End date of the reporting period (inclusive — the whole day is counted).",
+            "schema": {
+              "format": "date",
+              "example": "2026-08-30",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "JWT-auth": []
+          }
+        ],
+        "summary": "Get weekly revenue trend across a date range",
+        "tags": [
+          "Reports"
+        ]
+      }
+    }
+  },
+  "info": {
+    "title": "Restaurant Ordering System API",
+    "description": "Backend API specifications and test panel for the F&B ordering system.",
+    "version": "1.0",
+    "contact": {}
+  },
+  "tags": [],
+  "servers": [],
+  "components": {
+    "securitySchemes": {
+      "JWT-auth": {
+        "scheme": "bearer",
+        "bearerFormat": "JWT",
+        "type": "http",
+        "name": "JWT",
+        "description": "Enter your JWT access token to access secured routes",
+        "in": "header"
+      }
+    },
+    "schemas": {
+      "LoginDto": {
+        "type": "object",
+        "properties": {
+          "email": {
+            "type": "string",
+            "format": "email",
+            "description": "User email address",
+            "example": "owner@restaurant.com"
+          },
+          "password": {
+            "type": "string",
+            "minLength": 6,
+            "description": "User password (minimum 6 characters)",
+            "example": "Owner@123"
+          }
+        },
+        "required": [
+          "email",
+          "password"
+        ]
+      },
+      "TokenResponseDto": {
+        "type": "object",
+        "properties": {
+          "accessToken": {
+            "type": "string",
+            "description": "Short-lived JWT access token",
+            "example": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
+          }
+        },
+        "required": [
+          "accessToken"
+        ]
+      },
+      "UpdateProfileDto": {
+        "type": "object",
+        "properties": {
+          "fullName": {
+            "type": "string",
+            "maxLength": 100,
+            "description": "Full name of the user",
+            "example": "John Doe"
+          },
+          "phone": {
+            "type": "string",
+            "maxLength": 20,
+            "description": "Phone number of the user",
+            "example": "0912345678"
+          }
+        }
+      },
+      "UserResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "number",
+            "description": "Number Id of user",
+            "example": "1"
+          },
+          "email": {
+            "type": "string",
+            "description": "Email of the user",
+            "example": "user@example.com"
+          },
+          "role": {
+            "type": "string",
+            "description": "Role of the user",
+            "example": "staff"
+          },
+          "fullName": {
+            "type": "string",
+            "description": "Full name of the user",
+            "example": "John Doe"
+          },
+          "phone": {
+            "type": "string",
+            "description": "Phone number of the user (optional)",
+            "example": "+1234567890"
+          },
+          "isActive": {
+            "type": "boolean",
+            "description": "Indicates if the user is active",
+            "example": true
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string",
+            "description": "Account creation date",
+            "example": "2026-07-01T00:00:00.000Z"
+          }
+        },
+        "required": [
+          "id",
+          "email",
+          "role",
+          "fullName",
+          "isActive",
+          "createdAt"
+        ]
+      },
+      "OldPasswordDto": {
+        "type": "object",
+        "properties": {
+          "oldPassword": {
+            "type": "string",
+            "description": "Old password of the user",
+            "example": "strongPassword123",
+            "minLength": 6
+          }
+        },
+        "required": [
+          "oldPassword"
+        ]
+      },
+      "NewPasswordAndOtpDto": {
+        "type": "object",
+        "properties": {
+          "otp": {
+            "type": "string",
+            "description": "OTP code user needs to change/reset password",
+            "example": "123456"
+          },
+          "newPassword": {
+            "type": "string",
+            "description": "New password of the user",
+            "example": "newstrongPassword123",
+            "minLength": 6
+          }
+        },
+        "required": [
+          "otp",
+          "newPassword"
+        ]
+      },
+      "EmailDto": {
+        "type": "object",
+        "properties": {
+          "email": {
+            "type": "string",
+            "description": "Email whose forget password",
+            "example": "123@gmail.com"
+          }
+        },
+        "required": [
+          "email"
+        ]
+      },
+      "CreateUserDto": {
+        "type": "object",
+        "properties": {
+          "email": {
+            "type": "string",
+            "description": "Email of the user (must be unique)",
+            "example": "user@example.com"
+          },
+          "role": {
+            "type": "string",
+            "description": "Role of the user in the system",
+            "enum": [
+              "OWNER",
+              "STAFF"
+            ],
+            "example": "STAFF"
+          },
+          "fullName": {
+            "type": "string",
+            "description": "Full name of the user",
+            "example": "John Doe"
+          },
+          "phone": {
+            "type": "string",
+            "description": "Phone number of the user (optional)",
+            "example": "0912345678"
+          }
+        },
+        "required": [
+          "email",
+          "role",
+          "fullName"
+        ]
+      },
+      "UpdateUserDto": {
+        "type": "object",
+        "properties": {
+          "role": {
+            "type": "string",
+            "description": "Role of the user in the system",
+            "enum": [
+              "OWNER",
+              "STAFF"
+            ],
+            "example": "STAFF"
+          },
+          "fullName": {
+            "type": "string",
+            "description": "Full name of the user",
+            "example": "John Doe"
+          },
+          "phone": {
+            "type": "string",
+            "description": "Phone number of the user (optional)",
+            "example": "0912345678"
+          },
+          "isActive": {
+            "type": "boolean",
+            "description": "Status active of User",
+            "example": "active"
+          }
+        }
+      },
+      "ToggleActivateDto": {
+        "type": "object",
+        "properties": {}
+      },
+      "CreateCategoryDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 100,
+            "example": "Beverages",
+            "description": "Name of the category (e.g., Beverages, Desserts)"
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 255,
+            "example": "Drinks and beverages",
+            "description": "Short description displayed in the menu"
+          }
+        },
+        "required": [
+          "name"
+        ]
+      },
+      "Category": {
+        "type": "object",
+        "properties": {
+          "totalItem": {
+            "type": "number",
+            "description": "Total number of items in this category"
+          },
+          "id": {
+            "type": "number"
+          },
+          "name": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "updatedAt": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "createdAt",
+          "updatedAt"
+        ]
+      },
+      "UpdateCategoryDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 100,
+            "example": "Desserts",
+            "description": "New display name for the category"
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 255,
+            "example": "Sweet dishes and desserts",
+            "description": "New description for the category"
+          }
+        }
+      },
+      "CreateItemDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "example": "Black Coffee",
+            "maxLength": 150
+          },
+          "price": {
+            "type": "number",
+            "example": 30000,
+            "description": "Price >= 0"
+          },
+          "categoryId": {
+            "type": "number",
+            "example": 1,
+            "description": "ID of the category this item belongs to"
+          },
+          "description": {
+            "type": "string",
+            "example": "Rich aromatic coffee",
+            "maxLength": 500
+          },
+          "imagesUrl": {
+            "example": [
+              "https://cdn.example.com/coffee.jpg"
+            ],
+            "description": "Array of image URLs",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "isRemain": {
+            "type": "boolean",
+            "example": true,
+            "description": "In-stock status, defaults to true"
+          }
+        },
+        "required": [
+          "name",
+          "price",
+          "categoryId"
+        ]
+      },
+      "UpdateItemDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "example": "Black Coffee",
+            "maxLength": 150
+          },
+          "price": {
+            "type": "number",
+            "example": 30000,
+            "description": "Price >= 0"
+          },
+          "categoryId": {
+            "type": "number",
+            "example": 1,
+            "description": "ID of the category this item belongs to"
+          },
+          "description": {
+            "type": "string",
+            "example": "Rich aromatic coffee",
+            "maxLength": 500
+          },
+          "imagesUrl": {
+            "example": [
+              "https://cdn.example.com/coffee.jpg"
+            ],
+            "description": "Array of image URLs",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "isRemain": {
+            "type": "boolean",
+            "example": true,
+            "description": "In-stock status, defaults to true"
+          }
+        }
+      },
+      "ToggleAvailabilityDto": {
+        "type": "object",
+        "properties": {
+          "isRemain": {
+            "type": "boolean",
+            "example": false,
+            "description": "true = In Stock, false = Out of Stock"
+          }
+        },
+        "required": [
+          "isRemain"
+        ]
+      },
+      "CreateTableDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "Table name (must be unique)",
+            "example": "Bàn 01",
+            "maxLength": 100
+          },
+          "capacity": {
+            "type": "number",
+            "description": "Seating capacity",
+            "example": 4
+          },
+          "status": {
+            "type": "string",
+            "description": "Initial table status (default: AVAILABLE)",
+            "enum": [
+              "AVAILABLE",
+              "CLOSED",
+              "OCCUPIED"
+            ],
+            "example": "AVAILABLE"
+          }
+        },
+        "required": [
+          "name",
+          "capacity"
+        ]
+      },
+      "TableResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "UUID of the table (used by frontend to generate QR)",
+            "example": "a1b2c3d4-..."
+          },
+          "miniUuid": {
+            "type": "object",
+            "description": "Public table code used to join by QR or manual entry",
+            "example": "TB23U6A8QK",
+            "nullable": true
+          },
+          "name": {
+            "type": "string",
+            "description": "Table name",
+            "example": "Bàn 01"
+          },
+          "capacity": {
+            "type": "number",
+            "description": "Seating capacity",
+            "example": 4
+          },
+          "status": {
+            "type": "string",
+            "description": "Table status",
+            "enum": [
+              "AVAILABLE",
+              "CLOSED",
+              "OCCUPIED"
+            ],
+            "example": "AVAILABLE"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "capacity",
+          "status"
+        ]
+      },
+      "UpdateTableDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "Table name (must be unique)",
+            "example": "Bàn 01",
+            "maxLength": 100
+          },
+          "capacity": {
+            "type": "number",
+            "description": "Seating capacity",
+            "example": 4
+          },
+          "status": {
+            "type": "string",
+            "description": "Initial table status (default: AVAILABLE)",
+            "enum": [
+              "AVAILABLE",
+              "CLOSED",
+              "OCCUPIED"
+            ],
+            "example": "AVAILABLE"
+          }
+        }
+      },
+      "CreateOrderItemDto": {
+        "type": "object",
+        "properties": {
+          "itemId": {
+            "type": "number",
+            "example": 1,
+            "description": "Menu item ID"
+          },
+          "quantity": {
+            "type": "number",
+            "minimum": 1,
+            "example": 2,
+            "description": "Quantity (must be >= 1)"
+          },
+          "note": {
+            "type": "string",
+            "maxLength": 255,
+            "example": "Less ice, more sugar"
+          }
+        },
+        "required": [
+          "itemId",
+          "quantity"
+        ]
+      },
+      "CreateOrderDto": {
+        "type": "object",
+        "properties": {
+          "tableId": {
+            "type": "string",
+            "format": "uuid",
+            "example": "a1b2c3d4-e5f6-7890-abcd-ef1234567890",
+            "description": "Table UUID from the public table list or QR code"
+          },
+          "items": {
+            "minItems": 1,
+            "description": "List of items to order",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CreateOrderItemDto"
+            }
+          }
+        },
+        "required": [
+          "tableId",
+          "items"
+        ]
+      },
+      "CreateOrderCancellationDto": {
+        "type": "object",
+        "properties": {
+          "reason": {
+            "type": "string",
+            "minLength": 3,
+            "maxLength": 255,
+            "example": "Khách báo có dị ứng với thành phần món ăn"
+          }
+        },
+        "required": [
+          "reason"
+        ]
+      },
+      "DecideOrderCancellationDto": {
+        "type": "object",
+        "properties": {
+          "decision": {
+            "enum": [
+              "APPROVE",
+              "REJECT"
+            ],
+            "type": "string"
+          },
+          "reason": {
+            "type": "string",
+            "maxLength": 255,
+            "example": "Đơn đã được thanh toán tại quầy"
+          }
+        },
+        "required": [
+          "decision"
+        ]
+      },
+      "UpdateOrderStatusDto": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "enum": [
+              "PREPARING",
+              "SERVED",
+              "PAID",
+              "CANCEL"
+            ],
+            "type": "string",
+            "description": "Target order status"
+          },
+          "cancelReason": {
+            "type": "string",
+            "maxLength": 255,
+            "example": "Customer changed their mind"
+          },
+          "paymentMethod": {
+            "enum": [
+              "CASH",
+              "TRANSFER",
+              "VNPAY",
+              "STRIPE"
+            ],
+            "type": "string",
+            "description": "Required when status = PAID"
+          }
+        },
+        "required": [
+          "status"
+        ]
+      },
+      "CheckoutTableDto": {
+        "type": "object",
+        "properties": {
+          "paymentMethod": {
+            "enum": [
+              "CASH",
+              "TRANSFER",
+              "VNPAY",
+              "STRIPE"
+            ],
+            "type": "string",
+            "description": "Payment method for all orders at this table"
+          }
+        },
+        "required": [
+          "paymentMethod"
+        ]
+      },
+      "CheckoutOrdersDto": {
+        "type": "object",
+        "properties": {
+          "tableId": {
+            "type": "string",
+            "format": "uuid",
+            "example": "a1b2c3d4-e5f6-7890-abcd-ef1234567890",
+            "description": "Table UUID"
+          },
+          "orderIds": {
+            "minItems": 1,
+            "example": [
+              1,
+              2
+            ],
+            "description": "Array of Order IDs to checkout",
+            "type": "array",
+            "items": {
+              "type": "number"
+            }
+          },
+          "paymentMethod": {
+            "enum": [
+              "CASH",
+              "TRANSFER",
+              "VNPAY",
+              "STRIPE"
+            ],
+            "type": "string",
+            "description": "Payment method for these orders"
+          }
+        },
+        "required": [
+          "tableId",
+          "orderIds",
+          "paymentMethod"
+        ]
+      },
+      "CreateStaffPaymentDto": {
+        "type": "object",
+        "properties": {
+          "tableId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "UUID of the customer table"
+          },
+          "orderIds": {
+            "uniqueItems": true,
+            "minItems": 1,
+            "maxItems": 100,
+            "description": "Order IDs selected by the cashier",
+            "type": "array",
+            "items": {
+              "type": "number"
+            }
+          },
+          "provider": {
+            "enum": [
+              "VNPAY",
+              "STRIPE"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "tableId",
+          "orderIds",
+          "provider"
+        ]
+      },
+      "CreateCustomerPaymentDto": {
+        "type": "object",
+        "properties": {
+          "tableId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "UUID of the customer table"
+          },
+          "trackingCodes": {
+            "uniqueItems": true,
+            "minItems": 1,
+            "maxItems": 20,
+            "description": "Tracking codes of served orders the customer selected",
+            "example": [
+              "A1B2C3D4E5F",
+              "F5E4D3C2B1A"
+            ],
+            "type": "array",
+            "items": {
+              "type": "string",
+              "maxLength": 32,
+              "minLength": 1
+            }
+          },
+          "provider": {
+            "enum": [
+              "VNPAY",
+              "STRIPE"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "tableId",
+          "trackingCodes",
+          "provider"
+        ]
+      },
+      "CreatePresignedUrlDto": {
+        "type": "object",
+        "properties": {
+          "fileName": {
+            "type": "string",
+            "description": "The original name of the file to upload",
+            "example": "burger.png"
+          },
+          "fileType": {
+            "type": "string",
+            "description": "The MIME type of the file",
+            "example": "image/png"
+          }
+        },
+        "required": [
+          "fileName",
+          "fileType"
+        ]
+      },
+      "PresignedUrlResponseDto": {
+        "type": "object",
+        "properties": {
+          "uploadUrl": {
+            "type": "string",
+            "description": "The S3 presigned PUT URL to perform the upload to",
+            "example": "https://restaurant-uploads.sgp1.digitaloceanspaces.com/menu-items/abc-123-burger.png?AWSAccessKeyId=..."
+          },
+          "fileUrl": {
+            "type": "string",
+            "description": "The public CDN/Space URL of the file after upload completes",
+            "example": "https://restaurant-uploads.sgp1.digitaloceanspaces.com/menu-items/abc-123-burger.png"
+          },
+          "key": {
+            "type": "string",
+            "description": "The unique key (file path) in the bucket",
+            "example": "menu-items/abc-123-burger.png"
+          },
+          "uploadHeaders": {
+            "type": "object",
+            "description": "Headers the browser must include in the PUT request",
+            "example": {
+              "Content-Type": "image/png"
+            }
+          }
+        },
+        "required": [
+          "uploadUrl",
+          "fileUrl",
+          "key",
+          "uploadHeaders"
+        ]
+      },
+      "ReportResponseDto": {
+        "type": "object",
+        "properties": {
+          "start": {
+            "type": "string",
+            "description": "Start date of the reporting period",
+            "example": "2026-01-01",
+            "format": "date"
+          },
+          "end": {
+            "type": "string",
+            "description": "End date of the reporting period",
+            "example": "2026-08-30",
+            "format": "date"
+          },
+          "totalRevenue": {
+            "type": "number",
+            "description": "Total revenue generated during the reporting period",
+            "example": 125000000
+          },
+          "totalOrders": {
+            "type": "number",
+            "description": "Total number of completed orders during the reporting period",
+            "example": 186
+          }
+        },
+        "required": [
+          "start",
+          "end",
+          "totalRevenue",
+          "totalOrders"
+        ]
+      }
+    }
+  }
+}

@@ -1,0 +1,151 @@
+name: dant-ms
+services:
+  gateway:
+    build: ./gateway
+    ports: ["127.0.0.1:${GATEWAY_PORT:-3000}:80"]
+    depends_on: [identity, catalog, ordering]
+  identity-db:
+    networks: [identity-storage]
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: identity
+      POSTGRES_USER: identity
+      POSTGRES_PASSWORD: "${IDENTITY_DB_PASS:?Run node scripts/init.cjs}"
+    volumes:
+      - identity-data:/var/lib/postgresql/data
+      - ./identity-service/migrations/001-schema.sql:/docker-entrypoint-initdb.d/001-schema.sql:ro
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "identity"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+  identity:
+    networks: [default, identity-storage]
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/api/docs-json').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+    build: ./identity-service
+    depends_on:
+      identity-db:
+        condition: service_healthy
+    environment:
+      DB_HOST: identity-db
+      DB_USER: identity
+      DB_PASS: "${IDENTITY_DB_PASS:?Run node scripts/init.cjs}"
+      DB_NAME: identity
+      DB_PORT: "5432"
+      DB_SYNC: "${DB_SYNC:-false}"
+      NODE_ENV: "${NODE_ENV:-test}"
+      CORS_ORIGIN: "${CORS_ORIGIN:-http://localhost:3001,http://localhost:8080}"
+      JWT_ACCESS_SECRET: "${JWT_ACCESS_SECRET:-}"
+      JWT_REFRESH_SECRET: "${JWT_REFRESH_SECRET:-}"
+      JWT_ACCESS_EXPIRATION: "${JWT_ACCESS_EXPIRATION:-}"
+      JWT_REFRESH_EXPIRATION: "${JWT_REFRESH_EXPIRATION:-}"
+      MAIL_HOST: "${MAIL_HOST:-}"
+      MAIL_PORT: "${MAIL_PORT:-}"
+      MAIL_USER: "${MAIL_USER:-}"
+      MAIL_PASSWORD: "${MAIL_PASSWORD:-}"
+      MAIL_FROM: "${MAIL_FROM:-}"
+  catalog-db:
+    networks: [catalog-storage]
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: catalog
+      POSTGRES_USER: catalog
+      POSTGRES_PASSWORD: "${CATALOG_DB_PASS:?Run node scripts/init.cjs}"
+    volumes:
+      - catalog-data:/var/lib/postgresql/data
+      - ./catalog-service/migrations/001-schema.sql:/docker-entrypoint-initdb.d/001-schema.sql:ro
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "catalog"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+  catalog:
+    networks: [default, catalog-storage]
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/api/docs-json').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+    build: ./catalog-service
+    depends_on:
+      catalog-db:
+        condition: service_healthy
+    environment:
+      DB_HOST: catalog-db
+      DB_USER: catalog
+      DB_PASS: "${CATALOG_DB_PASS:?Run node scripts/init.cjs}"
+      DB_NAME: catalog
+      DB_PORT: "5432"
+      DB_SYNC: "${DB_SYNC:-false}"
+      NODE_ENV: "${NODE_ENV:-test}"
+      CORS_ORIGIN: "${CORS_ORIGIN:-http://localhost:3001,http://localhost:8080}"
+      IDENTITY_URL: http://identity:3000
+      ORDERING_URL: http://ordering:3000
+      INTERNAL_KEY: "${INTERNAL_KEY:-}"
+      S3_ENDPOINT: "${S3_ENDPOINT:-}"
+      S3_REGION: "${S3_REGION:-}"
+      S3_BUCKET: "${S3_BUCKET:-}"
+      S3_ACCESS_KEY: "${S3_ACCESS_KEY:-}"
+      S3_SECRET_KEY: "${S3_SECRET_KEY:-}"
+      S3_PUBLIC_URL: "${S3_PUBLIC_URL:-}"
+  ordering-db:
+    networks: [ordering-storage]
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: ordering
+      POSTGRES_USER: ordering
+      POSTGRES_PASSWORD: "${ORDERING_DB_PASS:?Run node scripts/init.cjs}"
+    volumes:
+      - ordering-data:/var/lib/postgresql/data
+      - ./ordering-service/migrations/001-schema.sql:/docker-entrypoint-initdb.d/001-schema.sql:ro
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "ordering"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+  ordering:
+    networks: [default, ordering-storage]
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/api/docs-json').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+    build: ./ordering-service
+    depends_on:
+      ordering-db:
+        condition: service_healthy
+    environment:
+      DB_HOST: ordering-db
+      DB_USER: ordering
+      DB_PASS: "${ORDERING_DB_PASS:?Run node scripts/init.cjs}"
+      DB_NAME: ordering
+      DB_PORT: "5432"
+      DB_SYNC: "${DB_SYNC:-false}"
+      NODE_ENV: "${NODE_ENV:-test}"
+      CORS_ORIGIN: "${CORS_ORIGIN:-http://localhost:3001,http://localhost:8080}"
+      IDENTITY_URL: http://identity:3000
+      CATALOG_URL: http://catalog:3000
+      INTERNAL_KEY: "${INTERNAL_KEY:-}"
+      VNPAY_TMN_CODE: "${VNPAY_TMN_CODE:-}"
+      VNPAY_SECURE_SECRET: "${VNPAY_SECURE_SECRET:-}"
+      VNPAY_RETURN_URL: "${VNPAY_RETURN_URL:-}"
+      STRIPE_SECRET_KEY: "${STRIPE_SECRET_KEY:-}"
+      STRIPE_WEBHOOK_SECRET: "${STRIPE_WEBHOOK_SECRET:-}"
+      CUSTOMER_APP_URL: "${CUSTOMER_APP_URL:-}"
+      ADMIN_APP_URL: "${ADMIN_APP_URL:-}"
+      PUBLIC_API_BASE_URL: "${PUBLIC_API_BASE_URL:-}"
+volumes:
+  identity-data:
+  catalog-data:
+  ordering-data:
+networks:
+  identity-storage:
+    internal: true
+  catalog-storage:
+    internal: true
+  ordering-storage:
+    internal: true

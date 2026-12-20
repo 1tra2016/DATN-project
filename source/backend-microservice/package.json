@@ -1,0 +1,17 @@
+{
+  "name": "restaurant-integration",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "build": "npm --prefix identity-service run build && npm --prefix catalog-service run build && npm --prefix ordering-service run build",
+    "test": "npm --prefix identity-service test && npm --prefix catalog-service test && npm --prefix ordering-service test",
+    "install:services": "npm --prefix identity-service ci && npm --prefix catalog-service ci && npm --prefix ordering-service ci",
+    "smoke": "node test/smoke.cjs",
+    "contract": "node test/contract.cjs",
+    "setup": "npm ci && npm run install:services"
+  },
+  "devDependencies": {
+    "pg": "^8.21.0",
+    "bcryptjs": "^3.0.3"
+  }
+}
