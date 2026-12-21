@@ -8,10 +8,20 @@
     "install:services": "npm --prefix identity-service ci && npm --prefix catalog-service ci && npm --prefix ordering-service ci",
     "smoke": "node test/smoke.cjs",
     "contract": "node test/contract.cjs",
-    "setup": "npm ci && npm run install:services"
+    "setup": "npm ci && npm run install:services",
+    "local": "node scripts/local.cjs",
+    "infra": "node scripts/local.cjs --infra",
+    "broker:init": "node scripts/broker-init.cjs",
+    "broker:up": "docker compose up -d --wait rabbitmq",
+    "broker:stop": "docker compose stop rabbitmq",
+    "test:events": "node test/smoke.cjs --events",
+    "dlq:replay": "node scripts/replay.cjs"
   },
   "devDependencies": {
+    "amqplib": "0.10.9",
+    "bcryptjs": "^3.0.3",
+    "http-proxy": "^1.18.1",
     "pg": "^8.21.0",
-    "bcryptjs": "^3.0.3"
+    "socket.io-client": "4.8.3"
   }
 }

@@ -1,11 +1,11 @@
 import { Injectable, Inject, NotFoundException } from '@nestjs/common';
-import { In } from 'typeorm';
+import { DataSource, In } from 'typeorm';
 import { CategoriesService } from '@modules/categories/categories.service';
 import { PaginationDto } from '@common/dtos/pagination.dto.js';
 import type { IItemRepository, ItemQueryOptions } from '@modules/items/repositories/item.repo.interface.js';
 import { CreateItemDto, ToggleAvailabilityDto, UpdateItemDto } from '@modules/items/dtos.js';
 import { Item } from '@modules/items/entities/item.entity.js';
-import { OrderingClient } from './ordering.client.js';
+import { enqueueAvailability } from '../../messaging/outbox.js';
 import { ITEM_REPOSITORY_TOKEN } from '@common/constants';
 import { ErrorCode } from '@common/error-codes.js';
 
@@ -17,7 +17,7 @@ export class ItemsService {
 
     private readonly categoriesService: CategoriesService,
 
-    private readonly ordering: OrderingClient,
+    private readonly database: DataSource,
   ) {}
   async create(dto: CreateItemDto): Promise<Item> {
     await this.categoriesService.findById(dto.categoryId);
@@ -69,35 +69,28 @@ export class ItemsService {
   }
 
   async update(id: number, dto: UpdateItemDto): Promise<Item> {
-    const item = await this.findById(id);
-    const { name, price, categoryId, description, imagesUrl, isRemain } = dto
-    // If category is being changed, validate the new one exists
-    if (categoryId !== undefined && categoryId !== item.categoryId) {
-       const category = await this.categoriesService.findById(categoryId);
-       item.categoryId = category.id; 
-    }
-
-    if (name !== undefined) item.name = name;
-    if (price !== undefined) item.price = price;
-    if (description !== undefined) item.description = description ?? null;
-    if (imagesUrl !== undefined) item.imagesUrl = imagesUrl ?? null;
-    if (isRemain !== undefined) item.isRemain = isRemain;
-
-    return this.itemRepository.save(item);
+    if (dto.categoryId !== undefined) await this.categoriesService.findById(dto.categoryId);
+    return this.database.transaction(async manager => {
+      // Both PATCH endpoints serialize changes on the same row. Reading inside
+      // the transaction also avoids overwriting a concurrent availability edit.
+      const item = await manager.findOne(Item, { where: { id }, lock: { mode: 'pessimistic_write' } });
+      if (!item) throw new NotFoundException({ message: 'Item not found', errorCode: ErrorCode.ITEM_NOT_FOUND });
+      const previous = item.isRemain;
+      const { name, price, categoryId, description, imagesUrl, isRemain } = dto;
+      if (categoryId !== undefined) item.categoryId = categoryId;
+      if (name !== undefined) item.name = name;
+      if (price !== undefined) item.price = price;
+      if (description !== undefined) item.description = description ?? null;
+      if (imagesUrl !== undefined) item.imagesUrl = imagesUrl ?? null;
+      if (isRemain !== undefined) item.isRemain = isRemain;
+      const saved = await manager.save(Item, item);
+      if (previous !== saved.isRemain) await enqueueAvailability(manager, saved.id, saved.isRemain);
+      return saved;
+    });
   }
 
-
-  async toggleAvailability(id: number, dto: ToggleAvailabilityDto): Promise<Item> {
-    const item = await this.findById(id);
-    item.isRemain = dto.isRemain;
-    const saved = await this.itemRepository.save(item);
-
-    void this.ordering.notifyAvailability({
-      itemId: saved.id,
-      isRemain: saved.isRemain,
-    });
-
-    return saved;
+  toggleAvailability(id: number, dto: ToggleAvailabilityDto): Promise<Item> {
+    return this.update(id, { isRemain: dto.isRemain });
   }
 
   /**

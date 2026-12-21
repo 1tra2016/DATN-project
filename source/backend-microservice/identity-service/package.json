@@ -7,8 +7,9 @@
   "license": "UNLICENSED",
   "scripts": {
     "build": "nest build && tsc-alias",
-    "start": "node --env-file-if-exists=.env dist/main.js",
-    "test": "jest --runInBand"
+    "start": "node --env-file-if-exists=.env -r tsconfig-paths/register dist/main.js",
+    "test": "jest --runInBand",
+    "start:dev": "nest start --watch --env-file .env --exec \"node -r tsconfig-paths/register\""
   },
   "dependencies": {
     "@nestjs-modules/mailer": "^2.3.7",

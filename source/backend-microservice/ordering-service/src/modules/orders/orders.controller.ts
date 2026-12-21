@@ -182,6 +182,7 @@ export class CustomerTableOrdersController {
     const orders = await this.ordersService.findCustomerActiveOrdersByTableId(tableId);
     const data = orders.map((order) => ({
       trackingCode: order.trackingCode,
+      createdAt: order.createdAt,
       status: order.status,
       totalAmount: order.totalAmount,
       orderItems: order.orderItems.map((orderItem) => ({

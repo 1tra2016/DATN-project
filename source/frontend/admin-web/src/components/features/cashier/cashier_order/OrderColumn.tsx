@@ -6,12 +6,13 @@ interface Props {
   label: string;
   bg: string; countBg: string; border: string;
   orders: Order[];
+  paymentBlock: (id: number) => string | null;
   onPrepare?: (id: number) => void;
   onPay?: (orderId: number) => void;
   onCancel?: (id: number) => void;
 }
 
-export function OrderColumn({ label, bg, countBg, border, orders, onPrepare, onPay, onCancel }: Props) {
+export function OrderColumn({ label, bg, countBg, border, orders, paymentBlock, onPrepare, onPay, onCancel }: Props) {
   return (
     <div className={cn('flex h-full min-h-0 flex-col rounded-xl border p-3', bg)}>
       <div className="mb-3 flex items-center justify-between">
@@ -35,6 +36,7 @@ export function OrderColumn({ label, bg, countBg, border, orders, onPrepare, onP
             <CashierOrderCard
               key={o.id}
               order={o}
+              paymentNote={onPay ? paymentBlock(o.id) : null}
               border={border}
               onPrepare={onPrepare ? () => onPrepare(o.id) : undefined}
               onPay={onPay ? () => onPay(o.id) : undefined}

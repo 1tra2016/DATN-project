@@ -1,4 +1,4 @@
-# Backend nhà hàng – giai đoạn 1
+# Backend nhà hàng – REST, RabbitMQ và Socket.IO
 
 Mỗi thư mục dưới đây là một project riêng. NestJS khởi động từ main.ts và nạp AppModule cố định. Mỗi service có package.json, package-lock.json, Dockerfile, cấu hình TypeScript, biến môi trường và schema riêng. Không cần chọn service bằng biến SERVICE. Thư mục gốc chỉ điều phối lệnh và kiểm thử tích hợp.
 
@@ -16,6 +16,32 @@ Mỗi thư mục dưới đây là một project riêng. NestJS khởi động t
 | ordering | tables, orders, customer/tables, payments, reports | Bàn, đơn, dòng món, yêu cầu hủy và giao dịch. Phát Socket.IO tại namespace /orders. |
 
 Nginx chuyển tiếp qua một cổng ở 127.0.0.1, giữ URL, cookie và nội dung webhook. Đường dẫn nội bộ không nằm trong danh sách chuyển tiếp. Các mạng lưu trữ tách biệt. Mỗi backend chỉ kết nối mạng của database mình sở hữu. Gateway dùng bản OpenAPI lưu trong gateway/openapi.json để phục vụ Swagger UI chung.
+
+## Chuẩn bị RabbitMQ
+
+Khi đã có .env gốc, chạy `npm run broker:init` rồi `npm run broker:up` trước khi dùng local hoặc infra. Nếu dùng RabbitMQ cài trực tiếp, điền cấu hình kết nối và bỏ qua broker:up. Xem [migration cho database hiện có, vận hành và kiểm thử](MESSAGING.md).
+
+## Chạy từng service ở chế độ phát triển
+
+Từ source/backend-microservice, mở bốn terminal PowerShell. Chạy lệnh đầu trước và giữ terminal đó mở. Lệnh này chỉ khởi động PostgreSQL và gateway, đồng thời tạo .env cho project còn thiếu từ cấu hình gốc. Các tệp .env có sẵn được giữ nguyên.
+
+```powershell
+npm run infra
+npm --prefix identity-service run start:dev
+npm --prefix catalog-service run start:dev
+npm --prefix ordering-service run start:dev
+```
+
+Dừng bằng Ctrl+C trong từng terminal, dừng infra cuối cùng. Không chạy đồng thời với npm run local.
+
+## Chạy cả cụm trên Windows không dùng Docker
+
+Dùng Node.js 24 và PostgreSQL 18. Nếu cần, đặt PG_BIN trỏ đến thư mục chứa initdb.exe và pg_ctl.exe. Trên máy mới chạy npm run setup, node scripts/init.cjs (khi chưa có .env) và npm run build.
+
+- Bật bằng `npm run local`. Dừng bằng Ctrl+C hoặc chạy `New-Item -ItemType File -Path .local-run/stop` từ PowerShell tại backend-microservice.
+- Gateway Node.js tại http://127.0.0.1:3000/api/docs/ dùng các quy tắc định tuyến nghiệp vụ của Nginx. Tránh chạy hai gateway trên cổng 3000.
+- PostgreSQL riêng tại 127.0.0.1:55938 có ba database. Dữ liệu giữ trong .local-run/data. Cấu hình lấy từ .env gốc theo danh sách biến của từng .env.example. Không chia sẻ .local-run vì có thông tin đăng nhập.
+- Database mới chỉ có schema, chưa có tài khoản hay dữ liệu nhà hàng. Cổng 5432 và dữ liệu backend cũ được giữ nguyên.
 
 ## Khởi động môi trường thử nghiệm
 
@@ -55,20 +81,20 @@ npm test
 npm start
 ```
 
-Trước khi chạy npm start trên máy mới, sao chép .env.example của project thành .env và điền thông tin kết nối database riêng. Áp dụng migrations/001-schema.sql cho database trống. Các cổng 5433–5435 là ví dụ cho PostgreSQL cục bộ. Compose không công khai cổng database. Dùng hai khóa JWT riêng cho Identity. Catalog và Ordering cần cùng INTERNAL_KEY ngẫu nhiên dài ít nhất 32 ký tự. Nếu chạy ngoài Compose, cấu hình địa chỉ HTTP theo máy thực tế. Tệp .env ở gốc là cấu hình của Compose, không tự truyền vào npm start của từng project.
+Trước khi chạy npm start trên máy mới, sao chép .env.example của project thành .env và điền thông tin kết nối database riêng. Áp dụng các tệp SQL trong migrations theo thứ tự số cho database trống. Các cổng 5433–5435 là ví dụ cho PostgreSQL cục bộ. Compose không công khai cổng database. Dùng hai khóa JWT riêng cho Identity. Catalog và Ordering cần cùng INTERNAL_KEY ngẫu nhiên dài ít nhất 32 ký tự. Nếu chạy ngoài Compose, cấu hình địa chỉ HTTP theo máy thực tế. Tệp .env ở gốc là cấu hình của Compose, không tự truyền vào npm start của từng project.
 
 ## Giao tiếp và lỗi
 
 - Catalog và Ordering chuyển Bearer token đến GET /api/auth/profile. Identity kiểm tra JWT và trạng thái tài khoản. Mỗi dịch vụ áp dụng RolesGuard tại API của mình. Mất kết nối tới Identity làm yêu cầu được bảo vệ trả 503, còn API công khai vẫn hoạt động.
 - Ordering gọi POST /api/internal/items một lần cho các mã món khác nhau trước khi ghi đơn. Khoảng chờ tối đa là 3 giây. Catalog không sẵn sàng thì yêu cầu thất bại trước khi ghi. Thông tin món được lưu vào order_items.item_snapshot dưới dạng JSONB để đọc lịch sử và tính báo cáo mà không JOIN qua database. Giá trị item trong chi tiết đơn phản ánh thời điểm đặt. Sau khi đổi tên món, báo cáo lấy tên từ dòng có mã đơn lớn nhất trong nhóm. POST tạo đơn giữ cấu trúc dòng món cũ.
-- Catalog gửi thay đổi tình trạng món đến POST /api/internal/availability trên Ordering để phát qua Socket.IO. Hai API nội bộ yêu cầu X-Internal-Key. Hiện thông báo chỉ gửi một lần, có thể mất khi dịch vụ nhận dừng. Cần tải lại thực đơn sau khi kết nối lại.
+- Catalog ghi outbox khi trạng thái món thay đổi. Ordering nhận sự kiện qua RabbitMQ và phát Socket.IO. Khi kết nối lại, client cần tải lại thực đơn qua REST. API nội bộ lấy món vẫn yêu cầu X-Internal-Key.
 - Thanh toán và báo cáo còn thuộc Ordering. Khi tách Payment cần di chuyển quyền sở hữu payment_transactions và bảng liên kết, thay quan hệ ORM bằng mã đơn, chống xử lý webhook trùng, lưu sự kiện cùng giao dịch bằng outbox và đối soát trạng thái chờ. Không cho Payment ghi trực tiếp bảng orders hoặc tables.
 
 ## Kiểm thử
 
 Dùng Node.js 24. Trên máy mới chạy npm run setup ở gốc. Build bằng npm run build để Nest CLI sinh metadata Swagger. npm test chạy Jest.
 
-npm run smoke dùng PostgreSQL thử nghiệm tại 127.0.0.1 cổng 55937, tài khoản ms_test có quyền tạo database và cài uuid-ossp. Có thể truyền PGPASSWORD. Dùng cụm riêng có thể bỏ sau kiểm thử. Mỗi lần chạy tạo ba database có hậu tố thời gian, áp dụng schema SQL, bật các API tại cổng 39101–39103 rồi dừng các tiến trình Node. Bài thử cố ý dừng Catalog nên log có lỗi 503. Kết quả được xác định bằng mã thoát. npm run contract đối chiếu ba tệp OpenAPI đã sinh với backend gốc và kiểm tra định tuyến. Chỉ bỏ qua giá trị ngày ví dụ thay đổi theo thời gian ở báo cáo tuần.
+Xem [hướng dẫn kiểm thử tích hợp](MESSAGING.md#kiem-thu) để khởi tạo PostgreSQL và RabbitMQ riêng trước khi chạy npm run smoke hoặc npm run test:events.
 
 ## Trước khi chuyển hệ thống thật
 

@@ -1,4 +1,7 @@
 const assert = require('node:assert/strict');
+const fs=require('node:fs');
+const contract=name=>fs.readFileSync(name+'-service/src/messaging/availability.contract.ts','utf8').replace(/\r/g,'');
+assert.equal(contract('catalog'),contract('ordering'));
 const baseline = require('../../backend/openapi.json');
 assert.deepEqual(require('../gateway/openapi.json'), baseline);
 const routes = [

@@ -1,6 +1,7 @@
 "use client";
 
-import { useState, useCallback, useEffect, useRef } from "react";
+import { OrderCreatedAt } from "../OrderCreatedAt";
+import { useState, useMemo, useCallback, useEffect, useRef } from "react";
 import { useSearchParams } from "next/navigation";
 import { Loader2 } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -101,6 +102,17 @@ export function CashierBoard({ initialOrders, tables, token }: Props) {
   const [cancellationRequests, setCancellationRequests] = useState<
     OrderCancellationRequest[]
   >([]);
+  const [requestLoad, setRequestLoad] = useState<"loading" | "ready" | "error">("loading");
+  const pendingOrderIds = useMemo(
+    () => new Set(cancellationRequests.map((request) => request.orderId)),
+    [cancellationRequests],
+  );
+  const paymentBlock = (orderId: number) => {
+    if (pendingOrderIds.has(orderId)) return "Cần xử lý yêu cầu hủy đơn trước khi thanh toán.";
+    if (requestLoad === "loading") return "Đang kiểm tra yêu cầu hủy…";
+    if (requestLoad === "error") return "Không kiểm tra được yêu cầu hủy. Vui lòng tải lại trang.";
+    return null;
+  };
   const [recentCancellationIds, setRecentCancellationIds] = useState<number[]>(
     [],
   );
@@ -148,11 +160,14 @@ export function CashierBoard({ initialOrders, tables, token }: Props) {
     void orderService
       .getPendingOrderCancellationRequests(token)
       .then((requests) => {
-        if (active) setCancellationRequests(requests);
+        if (!active) return;
+        setCancellationRequests(requests);
+        setRequestLoad("ready");
       })
       .catch((err: unknown) => {
         console.error("Failed to load cancellation requests:", err);
         if (active) {
+          setRequestLoad("error");
           toast.error("Không thể tải các yêu cầu hủy đơn đang chờ.");
         }
       });
@@ -195,6 +210,7 @@ export function CashierBoard({ initialOrders, tables, token }: Props) {
   const handleStatusChanged = useCallback(
     (data: { orderId: number; status: string }) => {
       if (data.status === "PAID" || data.status === "CANCEL") {
+        setBill((current) => current?.orderId === data.orderId ? null : current);
         setOrders((prev) => prev.filter((o) => o.id !== data.orderId));
       } else {
         setOrders((prev) =>
@@ -231,6 +247,7 @@ export function CashierBoard({ initialOrders, tables, token }: Props) {
           ? previous
           : [request, ...previous],
       );
+      setBill((current) => current?.orderId === request.orderId ? null : current);
       highlightCancellationRequest(request.id);
       toast.error(
         `Yêu cầu hủy đơn mới${request.trackingCode ? ` #${request.trackingCode}` : ""}`,
@@ -305,7 +322,7 @@ export function CashierBoard({ initialOrders, tables, token }: Props) {
    */
   const openBill = (orderId: number) => {
     const order = orders.find((o) => o.id === orderId);
-    if (!order || order.status !== "SERVED") return;
+    if (!order || order.status !== "SERVED" || paymentBlock(orderId)) return;
 
     setBill({
       orderId: order.id,
@@ -369,7 +386,7 @@ export function CashierBoard({ initialOrders, tables, token }: Props) {
    * - VNPay/Stripe → create a payment session and redirect to the gateway.
    */
   const pay = async () => {
-    if (!bill) return;
+    if (!bill || paymentBlock(bill.orderId)) return;
 
     if (method !== "CASH") {
       await startOnlinePayment(bill.tableId, [bill.orderId], method);
@@ -510,6 +527,7 @@ export function CashierBoard({ initialOrders, tables, token }: Props) {
       .filter((o) => o.status === s)
       .sort((a, b) => +new Date(a.createdAt) - +new Date(b.createdAt));
 
+  const createdByOrder = new Map(orders.map((order) => [order.id, order.createdAt]));
   const sortedCancellationRequests = [...cancellationRequests].sort(
     (a, b) => +new Date(b.requestedAt) - +new Date(a.requestedAt),
   );
@@ -548,6 +566,7 @@ export function CashierBoard({ initialOrders, tables, token }: Props) {
                           {request.tableName ?? "Bàn"} · Đơn #
                           {request.trackingCode ?? request.orderId}
                         </p>
+                        <OrderCreatedAt value={createdByOrder.get(request.orderId)} />
                         <p className="mt-1 text-sm text-slate-700">
                           {request.reason}
                         </p>
@@ -598,6 +617,7 @@ export function CashierBoard({ initialOrders, tables, token }: Props) {
                 key={c.status}
                 {...c}
                 orders={sorted(c.status)}
+                paymentBlock={paymentBlock}
                 onPrepare={
                   c.status === "NEW" ? (id) => move(id, "PREPARING") : undefined
                 }
@@ -631,6 +651,7 @@ export function CashierBoard({ initialOrders, tables, token }: Props) {
       {tab === "tables" && (
         <TablePanel
           tables={tables}
+          paymentBlock={paymentBlock}
           orders={orders}
           selectedTableId={selectedTableId}
           onSelectTable={setSelectedTableId}

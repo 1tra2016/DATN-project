@@ -1,3 +1,4 @@
+import { OrderCreatedAt } from "../OrderCreatedAt";
 import { Banknote, CreditCard, QrCode } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
@@ -46,7 +47,8 @@ export function PaymentPanel({ tableName, orders, total, method, onMethod, onlin
       <div className="mb-3 flex-1 space-y-4 overflow-y-auto text-sm pr-1">
         {orders.map(o => (
           <div key={o.id} className="border-b border-zinc-200 pb-3 last:border-b-0 last:pb-0">
-            <div className="font-bold text-zinc-900 text-base mb-2">Đơn #{o.trackingCode}</div>
+            <div className="font-bold text-zinc-900 text-base">Đơn #{o.trackingCode}</div>
+            <div className="mb-2"><OrderCreatedAt value={o.createdAt} /></div>
             
             <table className="w-full text-sm border-collapse text-left">
               <thead>

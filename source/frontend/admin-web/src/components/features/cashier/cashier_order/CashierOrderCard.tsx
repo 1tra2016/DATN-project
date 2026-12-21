@@ -1,3 +1,4 @@
+import { OrderCreatedAt } from "../OrderCreatedAt";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import type { Order } from "@/types/order";
@@ -5,6 +6,7 @@ import type { Order } from "@/types/order";
 interface Props {
   order: Order;
   border: string;
+  paymentNote: string | null;
   onPrepare?: () => void;
   onPay?: () => void;
   onCancel?: () => void;
@@ -13,6 +15,7 @@ interface Props {
 export function CashierOrderCard({
   order,
   border,
+  paymentNote,
   onPrepare,
   onPay,
   onCancel,
@@ -30,6 +33,7 @@ export function CashierOrderCard({
           #{order.trackingCode}
         </span>
       </div>
+      <div className="mb-2"><OrderCreatedAt value={order.createdAt} /></div>
       {order.status === "SERVED" ? (
         <p className="mb-2 text-sm text-muted-foreground">
           {order.items.length} món · {order.totalAmount.toLocaleString("vi-VN")}
@@ -47,6 +51,9 @@ export function CashierOrderCard({
           ))}
         </ul>
       )}
+      {paymentNote && (
+        <p className="mb-2 text-xs font-medium text-amber-800">{paymentNote}</p>
+      )}
       <div className="flex gap-2">
         {onPrepare && (
           <Button
@@ -61,6 +68,7 @@ export function CashierOrderCard({
           <Button
             size="sm"
             className="flex-1 bg-green-500 text-xs text-white hover:bg-green-600 py-4"
+            disabled={!!paymentNote}
             onClick={onPay}
           >
             Thanh toán đơn này

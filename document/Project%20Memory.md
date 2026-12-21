@@ -86,3 +86,20 @@ Việc còn lại:
 ```
 
 Không tự động đánh dấu hoàn thành khi chỉ có đề xuất. Nếu AI mới thấy mâu thuẫn, yêu cầu kiểm tra source hoặc hỏi chủ dự án trước khi cập nhật. Tài liệu này không tự đồng bộ giữa các cuộc trò chuyện; chủ dự án cần lưu phiên bản mới.
+
+### Cập nhật ngày 21/12/2026 – Kiến trúc microservices giai đoạn 1
+
+- Hệ thống đã được chuyển đổi bước đầu từ modular monolith sang kiến trúc gồm ba microservice: Identity Service, Catalog Service và Ordering Service.
+- Mỗi service có cơ sở dữ liệu riêng. Không thực hiện JOIN hoặc sử dụng khóa ngoại trực tiếp giữa các cơ sở dữ liệu của các service.
+- Hệ thống sử dụng API gateway để tiếp nhận và định tuyến yêu cầu từ frontend.
+- Giao tiếp liên dịch vụ hiện tại chủ yếu sử dụng HTTP đồng bộ.
+- Catalog Service gửi thông báo thay đổi tình trạng món đến Ordering Service bằng cơ chế fire-and-forget HTTP.
+- Nghiệp vụ thanh toán, quản lý bàn, realtime và báo cáo hiện thuộc Ordering Service.
+- Chức năng gửi email thuộc Identity Service; chức năng quản lý hình ảnh thuộc Catalog Service.
+- Chưa triển khai message broker, transactional outbox, circuit breaker, distributed tracing và Saga liên dịch vụ.
+- Tạm thời giữ Payment trong Ordering Service, dự kiến tách ở giai đoạn tiếp theo.
+- Kiến trúc gồm bảy service trước đây được xem là phương án thiết kế mục tiêu, không phải kiến trúc hiện tại hoặc phạm vi triển khai bắt buộc.
+
+Căn cứ: thông tin tác giả cung cấp và bản khảo sát mã nguồn backend-microservice ngày 21/12/2026.
+
+Cần xác minh thêm: commit tương ứng, kết quả build, kiểm thử chức năng, trạng thái triển khai trên VPS và kết quả kiểm thử hiệu năng của phiên bản microservices.

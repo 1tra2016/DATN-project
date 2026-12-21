@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { createCustomerOrder } from "./customer-api";
+import { createCustomerOrder, listActiveTableOrders } from "./customer-api";
 
 afterEach(() => {
   vi.unstubAllEnvs();
@@ -8,6 +8,18 @@ afterEach(() => {
 });
 
 describe("customer API client", () => {
+  it("preserves the creation time when reopening table orders", async () => {
+    vi.stubEnv("VITE_API_BASE_URL", "https://api.example.test/api");
+    const createdAt = "2026-12-07T14:51:01.992Z";
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(Response.json({
+      success: true,
+      message: "Success",
+      data: [{ trackingCode: "ODZ98576DZ", createdAt, status: "SERVED", totalAmount: "30000.00", orderItems: [] }],
+    })));
+    const [order] = await listActiveTableOrders("123e4567-e89b-12d3-a456-426614174000");
+    expect(order?.createdAt).toBe(createdAt);
+  });
+
   it("places orders through the public backend API without an auth session", async () => {
     vi.stubEnv("VITE_API_BASE_URL", "https://api.example.test/api");
     const fetchMock = vi.fn<typeof fetch>().mockResolvedValue(
@@ -17,6 +29,7 @@ describe("customer API client", () => {
           message: "Order placed successfully",
           data: {
             trackingCode: "track-123",
+            createdAt: "2026-12-07T14:51:01.992Z",
             tableId: "123e4567-e89b-12d3-a456-426614174000",
             status: "NEW",
             totalAmount: "120000.00",
@@ -34,6 +47,7 @@ describe("customer API client", () => {
 
     expect(result).toEqual({
       trackingCode: "track-123",
+      createdAt: "2026-12-07T14:51:01.992Z",
       tableId: "123e4567-e89b-12d3-a456-426614174000",
       status: "NEW",
       totalAmount: 120000,

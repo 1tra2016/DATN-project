@@ -63,3 +63,5 @@ dockerfile.dev
 *.env
 
 /*-openapi.json
+
+.local-run/

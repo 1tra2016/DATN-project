@@ -1,0 +1,24 @@
+name: dant-events-test
+services:
+  rabbitmq:
+    image: rabbitmq:4-management
+    hostname: dant-events-test
+    ports: ["127.0.0.1:35672:5672", "127.0.0.1:45672:15672"]
+    environment:
+      RABBITMQ_DEFAULT_USER: ${TEST_USER:?}
+      RABBITMQ_DEFAULT_PASS: ${TEST_PASSWORD:?}
+    healthcheck:
+      test: ["CMD","rabbitmq-diagnostics","-q","check_running"]
+      interval: 3s
+      timeout: 6s
+      retries: 20
+  postgres:
+    image: postgres:17-alpine
+    ports: ["127.0.0.1:55937:5432"]
+    environment:
+      POSTGRES_USER: ms_test
+      POSTGRES_PASSWORD: ${TEST_PASSWORD:?}
+    healthcheck:
+      test: ["CMD","pg_isready","-U","ms_test"]
+      interval: 2s
+      retries: 20

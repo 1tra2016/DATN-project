@@ -1,5 +1,22 @@
 name: dant-ms
 services:
+  rabbitmq:
+    image: rabbitmq:4-management
+    hostname: restaurant-rabbit
+    networks: [messaging, broker-local]
+    restart: unless-stopped
+    environment:
+      RABBITMQ_DEFAULT_USER: "${RABBITMQ_USER:?Run npm run broker:init}"
+      RABBITMQ_DEFAULT_PASS: "${RABBITMQ_PASSWORD:?Run npm run broker:init}"
+    ports:
+      - "127.0.0.1:${RABBITMQ_PORT:-5672}:5672"
+      - "127.0.0.1:${RABBITMQ_MANAGEMENT_PORT:-15672}:15672"
+    volumes: [rabbit-data:/var/lib/rabbitmq]
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "check_running"]
+      interval: 10s
+      timeout: 6s
+      retries: 10
   gateway:
     build: ./gateway
     ports: ["127.0.0.1:${GATEWAY_PORT:-3000}:80"]
@@ -57,14 +74,14 @@ services:
       POSTGRES_PASSWORD: "${CATALOG_DB_PASS:?Run node scripts/init.cjs}"
     volumes:
       - catalog-data:/var/lib/postgresql/data
-      - ./catalog-service/migrations/001-schema.sql:/docker-entrypoint-initdb.d/001-schema.sql:ro
+      - ./catalog-service/migrations:/docker-entrypoint-initdb.d:ro
     healthcheck:
       test: ["CMD", "pg_isready", "-U", "catalog"]
       interval: 3s
       timeout: 3s
       retries: 20
   catalog:
-    networks: [default, catalog-storage]
+    networks: [default, messaging, catalog-storage]
     healthcheck:
       test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/api/docs-json').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
       interval: 15s
@@ -75,6 +92,10 @@ services:
       catalog-db:
         condition: service_healthy
     environment:
+      RABBITMQ_HOST: rabbitmq
+      RABBITMQ_PORT: "5672"
+      RABBITMQ_USER: "${RABBITMQ_USER}"
+      RABBITMQ_PASSWORD: "${RABBITMQ_PASSWORD}"
       DB_HOST: catalog-db
       DB_USER: catalog
       DB_PASS: "${CATALOG_DB_PASS:?Run node scripts/init.cjs}"
@@ -84,7 +105,6 @@ services:
       NODE_ENV: "${NODE_ENV:-test}"
       CORS_ORIGIN: "${CORS_ORIGIN:-http://localhost:3001,http://localhost:8080}"
       IDENTITY_URL: http://identity:3000
-      ORDERING_URL: http://ordering:3000
       INTERNAL_KEY: "${INTERNAL_KEY:-}"
       S3_ENDPOINT: "${S3_ENDPOINT:-}"
       S3_REGION: "${S3_REGION:-}"
@@ -101,14 +121,14 @@ services:
       POSTGRES_PASSWORD: "${ORDERING_DB_PASS:?Run node scripts/init.cjs}"
     volumes:
       - ordering-data:/var/lib/postgresql/data
-      - ./ordering-service/migrations/001-schema.sql:/docker-entrypoint-initdb.d/001-schema.sql:ro
+      - ./ordering-service/migrations:/docker-entrypoint-initdb.d:ro
     healthcheck:
       test: ["CMD", "pg_isready", "-U", "ordering"]
       interval: 3s
       timeout: 3s
       retries: 20
   ordering:
-    networks: [default, ordering-storage]
+    networks: [default, messaging, ordering-storage]
     healthcheck:
       test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/api/docs-json').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
       interval: 15s
@@ -119,6 +139,10 @@ services:
       ordering-db:
         condition: service_healthy
     environment:
+      RABBITMQ_HOST: rabbitmq
+      RABBITMQ_PORT: "5672"
+      RABBITMQ_USER: "${RABBITMQ_USER}"
+      RABBITMQ_PASSWORD: "${RABBITMQ_PASSWORD}"
       DB_HOST: ordering-db
       DB_USER: ordering
       DB_PASS: "${ORDERING_DB_PASS:?Run node scripts/init.cjs}"
@@ -139,10 +163,14 @@ services:
       ADMIN_APP_URL: "${ADMIN_APP_URL:-}"
       PUBLIC_API_BASE_URL: "${PUBLIC_API_BASE_URL:-}"
 volumes:
+  rabbit-data:
   identity-data:
   catalog-data:
   ordering-data:
 networks:
+  broker-local: {}
+  messaging:
+    internal: true
   identity-storage:
     internal: true
   catalog-storage:

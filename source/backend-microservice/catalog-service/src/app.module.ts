@@ -12,7 +12,7 @@ import { UploadsModule } from './modules/uploads/uploads.module.js';
 
 function validateConnections(env: Record<string, string>) {
   if (!env.INTERNAL_KEY || env.INTERNAL_KEY.length < 32) throw new Error('INTERNAL_KEY requires at least 32 characters');
-  for (const name of ['IDENTITY_URL', 'ORDERING_URL']) {
+  for (const name of ['IDENTITY_URL']) {
     if (!env[name] || !['http:', 'https:'].includes(new URL(env[name]).protocol)) throw new Error('Invalid ' + name);
   }
   return env;

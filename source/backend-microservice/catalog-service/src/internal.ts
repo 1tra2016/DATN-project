@@ -7,12 +7,3 @@ export function internalKey() {
 export function authorizeInternal(key: string) {
   if (key !== internalKey()) throw new UnauthorizedException();
 }
-export function sendInternal(url: string, data: unknown) {
-  return fetch(url, {
-    method: 'POST',
-    headers: { 'content-type': 'application/json', 'x-internal-key': internalKey() },
-    body: JSON.stringify(data),
-    redirect: 'error',
-    signal: AbortSignal.timeout(3000),
-  });
-}

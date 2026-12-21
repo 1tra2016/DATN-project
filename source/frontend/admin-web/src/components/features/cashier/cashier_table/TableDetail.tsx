@@ -1,3 +1,4 @@
+import { OrderCreatedAt } from "../OrderCreatedAt";
 import { useState } from "react";
 import { Armchair, Banknote, CreditCard, QrCode, X } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -33,12 +34,14 @@ const ORDER_BADGE: Record<OrderStatus, string> = {
 
 export function TableDetail({
   selected,
+  paymentBlock,
   onPayTable,
   onPayOrders,
   onOnlinePayment,
   onlineProviders,
 }: {
   selected: Row | null;
+  paymentBlock: (id: number) => string | null;
   onPayTable: (
     tableId: string,
     paymentMethod: "CASH",
@@ -67,6 +70,7 @@ export function TableDetail({
   const [selectedOrderIds, setSelectedOrderIds] = useState<number[]>([]);
 
   const toggleSelectOrder = (id: number) => {
+    if (paymentBlock(id)) return;
     setSelectedOrderIds((prev) =>
       prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id],
     );
@@ -85,12 +89,20 @@ export function TableDetail({
     (a, b) => +new Date(a.createdAt) - +new Date(b.createdAt),
   );
 
-  const selectedOrders = sorted.filter((o) => selectedOrderIds.includes(o.id));
+  const selectedOrders = sorted.filter((o) => selectedOrderIds.includes(o.id) && !paymentBlock(o.id));
   const selectedTotal = selectedOrders.reduce((sum, o) => sum + o.totalAmount, 0);
 
-  // Payment is only allowed once orders have been served.
-  // Whole-table checkout is blocked while any order is still not SERVED.
-  const allServed = sorted.length > 0 && sorted.every((o) => o.status === "SERVED");
+  const payable = new Set(sorted.filter((o) => o.status === "SERVED" && !paymentBlock(o.id)).map((o) => o.id));
+  const allServed = sorted.length > 0 && payable.size === sorted.length;
+  const tableNote = sorted.find((o) => paymentBlock(o.id));
+  const tableWarning = tableNote ? paymentBlock(tableNote.id) : "Bàn còn đơn chưa phục vụ xong";
+  const targetIds = checkoutTarget?.type === "TABLE"
+    ? sorted.map((o) => o.id)
+    : checkoutTarget?.type === "ORDER"
+      ? [checkoutTarget.orderId!]
+      : checkoutTarget?.orderIds ?? [];
+  const checkoutBlocked = !targetIds.length || targetIds.some((id) => !payable.has(id))
+    || (checkoutTarget?.type === "TABLE" && checkoutTarget.total !== selected.total);
   const selectedAllServed =
     selectedOrders.length > 0 && selectedOrders.every((o) => o.status === "SERVED");
 
@@ -101,26 +113,14 @@ export function TableDetail({
   };
 
   const handleConfirmCheckout = async () => {
-    if (!checkoutTarget) return;
+    if (!checkoutTarget || checkoutBlocked) return;
 
     setLoading(true);
     try {
       if (paymentMethod !== "CASH") {
-        const orderIds =
-          checkoutTarget.type === "TABLE"
-            ? sorted.map((order) => order.id)
-            : checkoutTarget.type === "ORDER"
-              ? checkoutTarget.orderId !== undefined
-                ? [checkoutTarget.orderId]
-                : []
-              : (checkoutTarget.orderIds ?? []);
-        if (!orderIds.length) {
-          throw new Error("Không tìm thấy đơn hàng cần thanh toán.");
-        }
-
         const paymentUrl = await onOnlinePayment(
           selected.id,
-          orderIds,
+          targetIds,
           paymentMethod,
         );
         window.location.assign(paymentUrl);
@@ -182,6 +182,7 @@ export function TableDetail({
           </div>
         ) : (
           sorted.map((o) => {
+            const note = paymentBlock(o.id);
             return (
               <div
                 key={o.id}
@@ -197,7 +198,8 @@ export function TableDetail({
                   >
                     <input
                       type="checkbox"
-                      checked={selectedOrderIds.includes(o.id)}
+                      disabled={!!note}
+                      checked={!note && selectedOrderIds.includes(o.id)}
                       onChange={() => toggleSelectOrder(o.id)}
                       className="size-4 rounded border-gray-350 text-zinc-950 focus:ring-zinc-900 cursor-pointer"
                     />
@@ -206,6 +208,7 @@ export function TableDetail({
                       onClick={() => toggleSelectOrder(o.id)}
                     >
                       #{o.trackingCode}
+                      <OrderCreatedAt value={o.createdAt} />
                     </span>
                     <span
                       className={cn(
@@ -267,10 +270,14 @@ export function TableDetail({
                     </tbody>
                   </table>
                 </div>
+                {note && o.status === "SERVED" && (
+                  <p className="px-3 py-1 text-xs font-medium text-amber-800">{note}</p>
+                )}
                 <div className="flex items-center justify-between border-t border-border bg-muted/20 px-3 py-1.5">
                   {o.status === "SERVED" ? (
                     <button
-                      className="inline-flex h-8 items-center justify-center rounded-md bg-zinc-900 px-2.5 text-sm font-bold text-white transition-colors hover:bg-zinc-800 cursor-pointer border-none outline-none"
+                      disabled={!!note}
+                      className="disabled:cursor-not-allowed disabled:opacity-50 inline-flex h-8 items-center justify-center rounded-md bg-zinc-900 px-2.5 text-sm font-bold text-white transition-colors hover:bg-zinc-800 cursor-pointer border-none outline-none"
                       onClick={() =>
                         openCheckout({
                           type: "ORDER",
@@ -299,11 +306,11 @@ export function TableDetail({
       {/* Footer Table checkout */}
       {selected.active.length > 0 && (
         <div className="border-t border-border bg-muted/40 p-3 flex flex-col gap-2">
-          {selectedOrderIds.length > 0 ? (
+          {selectedOrders.length > 0 ? (
             <>
               <div className="flex items-center justify-between">
                 <span className="text-sm font-bold text-muted-foreground uppercase">
-                  Tổng tiền đã chọn ({selectedOrderIds.length} đơn)
+                  Tổng tiền đã chọn ({selectedOrders.length} đơn)
                 </span>
                 <span className="text-lg font-extrabold text-zinc-900">
                   {selectedTotal.toLocaleString("vi-VN")}đ
@@ -316,7 +323,7 @@ export function TableDetail({
                 onClick={() =>
                   openCheckout({
                     type: "SELECTED_ORDERS",
-                    orderIds: selectedOrderIds,
+                    orderIds: selectedOrders.map((o) => o.id),
                     total: selectedTotal,
                   })
                 }
@@ -336,7 +343,7 @@ export function TableDetail({
               </div>
               <button
                 disabled={!allServed}
-                title={allServed ? undefined : "Bàn còn đơn chưa phục vụ xong — chưa thể thanh toán cả bàn"}
+                title={allServed ? undefined : tableWarning ?? undefined}
                 className="flex w-full items-center justify-center gap-2 rounded-lg bg-zinc-900 py-2.5 text-lg font-bold text-white transition-colors hover:bg-zinc-800 cursor-pointer border-none outline-none disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:bg-zinc-900"
                 onClick={() =>
                   openCheckout({ type: "TABLE", total: selected.total })
@@ -346,7 +353,7 @@ export function TableDetail({
               </button>
               {!allServed && (
                 <p className="text-center text-xs text-muted-foreground">
-                  Bàn còn đơn chưa phục vụ xong
+                  {tableWarning}
                 </p>
               )}
             </>
@@ -438,8 +445,13 @@ export function TableDetail({
           </div>
 
           <div className="border-t pt-4 space-y-2">
+            {checkoutBlocked && (
+              <p role="alert" className="text-sm font-medium text-amber-800">
+                {targetIds.map(paymentBlock).find(Boolean) ?? "Danh sách đơn đã thay đổi. Vui lòng đóng và chọn lại."}
+              </p>
+            )}
             <button
-              disabled={loading}
+              disabled={loading || checkoutBlocked}
               onClick={handleConfirmCheckout}
               className="flex w-full items-center justify-center rounded-lg bg-zinc-900 py-3 text-sm font-bold text-white transition-colors hover:bg-zinc-800 cursor-pointer disabled:opacity-50 border-none outline-none"
             >

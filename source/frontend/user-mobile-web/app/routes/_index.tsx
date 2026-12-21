@@ -59,7 +59,26 @@ type MenuItem = {
 };
 type CartLine = { item: MenuItem; quantity: number; note: string };
 type TableStatus = "AVAILABLE" | "OCCUPIED" | "CLOSED";
+const orderTime = new Intl.DateTimeFormat("vi-VN", {
+  hour: "2-digit",
+  minute: "2-digit",
+  day: "2-digit",
+  month: "2-digit",
+  year: "numeric",
+  timeZone: "Asia/Ho_Chi_Minh",
+});
+
+function OrderCreatedAt({ value }: { value: string | undefined }) {
+  if (!value || Number.isNaN(Date.parse(value))) return null;
+  return (
+    <time dateTime={value} className="mt-1 block text-xs font-normal text-[#765f54]">
+      Đặt lúc {orderTime.format(new Date(value))}
+    </time>
+  );
+}
+
 type PlacedOrder = {
+  createdAt: string | undefined;
   trackingCode: string;
   tableName: string;
   status: string;
@@ -449,6 +468,7 @@ export default function HomeRoute() {
       });
       setOrder({
         trackingCode: result.trackingCode,
+        createdAt: result.createdAt,
         tableName,
         status: result.status,
         total: result.totalAmount,
@@ -958,9 +978,10 @@ export default function HomeRoute() {
                               className="h-5 w-5 shrink-0 accent-[#9a442d]"
                             />
                           )}
-                          <h2 className="font-bold">
-                            Đơn #{activeOrder.trackingCode}
-                          </h2>
+                          <div className="min-w-0">
+                            <h2 className="font-bold">Đơn #{activeOrder.trackingCode}</h2>
+                            <OrderCreatedAt value={activeOrder.createdAt} />
+                          </div>
                         </div>
                         <span
                           className={`rounded-full px-2.5 py-1 text-xs font-semibold ${getOrderStatusClass(activeOrder.status)}`}
@@ -1118,6 +1139,7 @@ export default function HomeRoute() {
                       >
                         <span className="font-medium">
                           Đơn #{activeOrder.trackingCode}
+                          <OrderCreatedAt value={activeOrder.createdAt} />
                         </span>
                         <strong className="text-[#9a442d]">
                           {formatPrice(activeOrder.totalAmount)}
@@ -1298,6 +1320,7 @@ export default function HomeRoute() {
                 <p className="mt-2 text-sm text-[#846e63]">
                   Mã theo dõi #{order.trackingCode} · {order.tableName}
                 </p>
+                <OrderCreatedAt value={order.createdAt} />
                 <div
                   className={`mt-5 flex items-center justify-center gap-2 rounded-xl px-4 py-3 text-sm font-semibold ${getOrderStatusClass(order.status)}`}
                 >

@@ -26,6 +26,7 @@ interface Props {
   tables: Table[];
   orders: Order[];
   selectedTableId: string | null;
+  paymentBlock: (id: number) => string | null;
   onSelectTable: (id: string) => void;
   onPayTable: (tableId: string, paymentMethod: 'CASH') => Promise<void>;
   onPayOrders: (tableId: string, orderIds: number[], paymentMethod: 'CASH') => Promise<void>;
@@ -37,14 +38,14 @@ interface Props {
   onlineProviders: OnlinePaymentProvider[];
 }
 
-export function TablePanel({ tables, orders, selectedTableId, onSelectTable, onPayTable, onPayOrders, onOnlinePayment, onlineProviders }: Props) {
+export function TablePanel({ tables, orders, paymentBlock, selectedTableId, onSelectTable, onPayTable, onPayOrders, onOnlinePayment, onlineProviders }: Props) {
   const rows = enrich(tables, orders);
   const selected = rows.find(r => r.id === selectedTableId) ?? null;
 
   return (
     <div className="flex flex-1 overflow-hidden rounded-xl border border-border">
       <TableList rows={rows} selectedId={selectedTableId} onSelect={onSelectTable} />
-      <TableDetail key={selected?.id ?? 'none'} selected={selected} onPayTable={onPayTable} onPayOrders={onPayOrders} onOnlinePayment={onOnlinePayment} onlineProviders={onlineProviders} />
+      <TableDetail paymentBlock={paymentBlock} key={selected?.id ?? 'none'} selected={selected} onPayTable={onPayTable} onPayOrders={onPayOrders} onOnlinePayment={onOnlinePayment} onlineProviders={onlineProviders} />
     </div>
   );
 }

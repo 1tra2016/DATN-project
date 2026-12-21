@@ -63,6 +63,7 @@ export const customerTableEnvelopeSchema = customerApiEnvelope(
 
 export const customerActiveOrderDtoSchema = z.object({
   trackingCode: z.string().min(1),
+  createdAt: z.string().optional(),
   status: z.enum(["NEW", "PREPARING", "SERVED"]),
   totalAmount: moneySchema,
   orderItems: z.array(
@@ -157,6 +158,7 @@ export type CreateOrderRequestDto = z.infer<typeof createOrderRequestSchema>;
 export const createOrderEnvelopeSchema = customerApiEnvelope(
   z.object({
     trackingCode: z.string().min(1),
+    createdAt: z.string().optional(),
     tableId: z.string().uuid(),
     status: z.string().min(1),
     totalAmount: moneySchema,
@@ -165,6 +167,7 @@ export const createOrderEnvelopeSchema = customerApiEnvelope(
 
 export const createOrderResultSchema = z.object({
   trackingCode: z.string().min(1),
+  createdAt: z.string().optional(),
   tableId: z.string().uuid(),
   status: z.string().min(1),
   totalAmount: z.number().finite().nonnegative(),
