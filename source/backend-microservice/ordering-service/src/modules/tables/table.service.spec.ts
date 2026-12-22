@@ -18,7 +18,7 @@ describe('TableService', () => {
   beforeEach(async () => {
     repositoryMock = {
       findByName: jest.fn(),
-      findByMiniUuid: jest.fn(),
+      findByTableCode: jest.fn(),
       save: jest.fn(),
       findAll: jest.fn(),
       findById: jest.fn(),
@@ -27,7 +27,7 @@ describe('TableService', () => {
       saveMany: jest.fn(),
       exists: jest.fn(),
     } as unknown as jest.Mocked<ITableRepository>;
-    repositoryMock.findByMiniUuid.mockResolvedValue(null);
+    repositoryMock.findByTableCode.mockResolvedValue(null);
     repositoryMock.save.mockImplementation(async (table) => table);
 
     orderCheckServiceMock = {
@@ -75,7 +75,7 @@ describe('TableService', () => {
       // Arrange
       const dto = { name: 'Bàn 01', capacity: 4 };
       repositoryMock.findByName.mockResolvedValue(null);
-      repositoryMock.findByMiniUuid.mockResolvedValue(null);
+      repositoryMock.findByTableCode.mockResolvedValue(null);
 
       // Act
       const result = await service.create(dto);
@@ -85,16 +85,16 @@ describe('TableService', () => {
       expect(repositoryMock.save).toHaveBeenCalledWith(expect.objectContaining({
         name: dto.name,
         capacity: dto.capacity,
-        miniUuid: expect.stringMatching(/^TB[23456789A-HJ-NP-Z]{8}$/),
+        tableCode: expect.stringMatching(/^TB[23456789A-HJ-NP-Z]{8}$/),
       }));
-      expect(result.miniUuid).toMatch(/^TB[23456789A-HJ-NP-Z]{8}$/);
+      expect(result.tableCode).toMatch(/^TB[23456789A-HJ-NP-Z]{8}$/);
     });
 
     it('should throw ConflictException when name already exists', async () => {
       // Arrange
       const dto = { name: 'Bàn 01', capacity: 4 };
       const existingTable: Table = {
-        id: 'uuid-1234',
+        id: 1234,
         name: 'Bàn 01',
         capacity: 4,
         status: TableStatus.AVAILABLE,
@@ -114,8 +114,8 @@ describe('TableService', () => {
     it('should return all tables ordered newest first', async () => {
       // Arrange
       const expectedTables: Table[] = [
-        { id: 'uuid-1', name: 'Bàn 01', capacity: 2, status: TableStatus.AVAILABLE } as Table,
-        { id: 'uuid-2', name: 'Bàn 02', capacity: 4, status: TableStatus.AVAILABLE } as Table,
+        { id: 1, name: 'Bàn 01', capacity: 2, status: TableStatus.AVAILABLE } as Table,
+        { id: 2, name: 'Bàn 02', capacity: 4, status: TableStatus.AVAILABLE } as Table,
       ];
       repositoryMock.findWithOptions.mockResolvedValue(expectedTables);
 
@@ -133,7 +133,7 @@ describe('TableService', () => {
     it('should return tables filtered by status ordered newest first', async () => {
       // Arrange
       const expectedTables: Table[] = [
-        { id: 'uuid-1', name: 'Bàn 01', capacity: 2, status: TableStatus.AVAILABLE } as Table,
+        { id: 1, name: 'Bàn 01', capacity: 2, status: TableStatus.AVAILABLE } as Table,
       ];
       repositoryMock.findWithOptions.mockResolvedValue(expectedTables);
 
@@ -150,25 +150,25 @@ describe('TableService', () => {
   });
 
   describe('join and QR', () => {
-    it('should redirect a valid active table to the customer app with its internal UUID', async () => {
-      repositoryMock.findByMiniUuid.mockResolvedValue({
-        id: 'table-id',
-        miniUuid: 'TB23U6A8QK',
+    it('should redirect a valid active table to the customer app with its public code', async () => {
+      repositoryMock.findByTableCode.mockResolvedValue({
+        id: 1,
+        tableCode: 'TB23U6A8QK',
         name: 'Bàn 01',
         capacity: 4,
         status: TableStatus.OCCUPIED,
       } as Table);
 
       await expect(service.getJoinRedirectUrl('tb23u6a8qk')).resolves.toBe(
-        'http://localhost:5173/?tableId=table-id',
+        'http://localhost:5173/?tableCode=TB23U6A8QK',
       );
-      expect(repositoryMock.findByMiniUuid).toHaveBeenCalledWith('TB23U6A8QK');
+      expect(repositoryMock.findByTableCode).toHaveBeenCalledWith('TB23U6A8QK');
     });
 
     it('should reject a closed table code', async () => {
-      repositoryMock.findByMiniUuid.mockResolvedValue({
-        id: 'table-id',
-        miniUuid: 'TB23U6A8QK',
+      repositoryMock.findByTableCode.mockResolvedValue({
+        id: 1,
+        tableCode: 'TB23U6A8QK',
         name: 'Bàn 01',
         capacity: 4,
         status: TableStatus.CLOSED,
@@ -180,9 +180,9 @@ describe('TableService', () => {
     });
 
     it('should generate a PNG containing the public join URL', async () => {
-      repositoryMock.findByMiniUuid.mockResolvedValue({
-        id: 'table-id',
-        miniUuid: 'TB23U6A8QK',
+      repositoryMock.findByTableCode.mockResolvedValue({
+        id: 1,
+        tableCode: 'TB23U6A8QK',
         name: 'Bàn 01',
         capacity: 4,
         status: TableStatus.AVAILABLE,
@@ -199,10 +199,10 @@ describe('TableService', () => {
   describe('findById', () => {
     it('should return a single table by id', async () => {
       // Arrange
-      const tableId = 'uuid-123';
+      const tableId = 123;
       const expectedTable: Table = {
         id: tableId,
-        miniUuid: 'TB23U6A8QK',
+        tableCode: 'TB23U6A8QK',
         name: 'Bàn 01',
         capacity: 4,
         status: TableStatus.AVAILABLE,
@@ -219,7 +219,7 @@ describe('TableService', () => {
 
     it('should throw NotFoundException when table not found', async () => {
       // Arrange
-      const tableId = 'non-existent-uuid';
+      const tableId = 999;
       repositoryMock.findById.mockResolvedValue(null);
 
       // Act & Assert
@@ -233,7 +233,7 @@ describe('TableService', () => {
   describe('update', () => {
     it('should update name and capacity without changing id', async () => {
       // Arrange
-      const tableId = 'uuid-123';
+      const tableId = 123;
       const existingTable: Table = {
         id: tableId,
         name: 'Bàn 01',
@@ -268,7 +268,7 @@ describe('TableService', () => {
 
     it('should throw ConflictException when updating to duplicate name', async () => {
       // Arrange
-      const tableId = 'uuid-123';
+      const tableId = 123;
       const existingTable: Table = {
         id: tableId,
         name: 'Bàn 01',
@@ -277,7 +277,7 @@ describe('TableService', () => {
       };
       const updateDto = { name: 'Bàn 02' };
       const conflictingTable: Table = {
-        id: 'uuid-456',
+        id: 456,
         name: 'Bàn 02',
         capacity: 4,
         status: TableStatus.AVAILABLE,
@@ -297,7 +297,7 @@ describe('TableService', () => {
 
     it('should throw BadRequestException when changing status of table with active orders', async () => {
       // Arrange
-      const tableId = 'uuid-123';
+      const tableId = 123;
       const existingTable: Table = {
         id: tableId,
         name: 'Bàn 01',
@@ -319,7 +319,7 @@ describe('TableService', () => {
   describe('remove', () => {
     it('should delete a table with no active orders', async () => {
       // Arrange
-      const tableId = 'uuid-123';
+      const tableId = 123;
       const existingTable: Table = {
         id: tableId,
         name: 'Bàn 01',
@@ -341,7 +341,7 @@ describe('TableService', () => {
 
     it('should throw BadRequestException when table has active orders', async () => {
       // Arrange
-      const tableId = 'uuid-123';
+      const tableId = 123;
       const existingTable: Table = {
         id: tableId,
         name: 'Bàn 01',
@@ -364,7 +364,7 @@ describe('TableService', () => {
   describe('toggleStatus', () => {
     it('should toggle status from AVAILABLE to CLOSED and emit event', async () => {
       // Arrange
-      const tableId = 'uuid-123';
+      const tableId = 123;
       const table: Table = {
         id: tableId,
         name: 'Bàn 01',
@@ -394,7 +394,7 @@ describe('TableService', () => {
 
     it('should toggle status from CLOSED to AVAILABLE and emit event', async () => {
       // Arrange
-      const tableId = 'uuid-123';
+      const tableId = 123;
       const table: Table = {
         id: tableId,
         name: 'Bàn 01',
@@ -424,7 +424,7 @@ describe('TableService', () => {
 
     it('should throw BadRequestException when trying to toggle OCCUPIED table', async () => {
       // Arrange
-      const tableId = 'uuid-123';
+      const tableId = 123;
       const table: Table = {
         id: tableId,
         name: 'Bàn 01',

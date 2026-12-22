@@ -1,3 +1,4 @@
+import { failed, messageSpan } from './trace.js';
 import { Injectable, Logger, OnApplicationBootstrap, OnModuleDestroy } from '@nestjs/common';
 import { DataSource } from 'typeorm';
 import { setTimeout as wait } from 'node:timers/promises';
@@ -85,11 +86,16 @@ export class AvailabilityConsumer implements OnApplicationBootstrap, OnModuleDes
     await this.connection.close();
   }
   async consume(ch: Channel, msg: ConsumeMessage, closed = () => false) {
+    return messageSpan('process', queue, msg.properties?.messageId ?? 'unknown', msg.properties?.headers,
+      () => this.deliver(ch, msg, closed));
+  }
+  private async deliver(ch: Channel, msg: ConsumeMessage, closed: () => boolean) {
     let event: AvailabilityEvent;
     try {
       event = decode(msg.content);
     } catch (err) {
       this.logger.error('DLQ invalid message: ' + (err instanceof SyntaxError ? 'Invalid JSON' : (err as Error).message));
+      failed();
       ch.nack(msg, false, false);
       return;
     }
@@ -107,6 +113,7 @@ export class AvailabilityConsumer implements OnApplicationBootstrap, OnModuleDes
       if (!closed()) ch.ack(msg);
       return;
     }
+    failed();
     this.logger.error('DLQ retries exhausted: ' + event.eventId);
     if (!closed()) ch.nack(msg, false, false);
   }

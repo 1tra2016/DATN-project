@@ -15,7 +15,7 @@ export class TableRepository extends BaseRepository<Table> implements ITableRepo
     return this.tableRepo.findOne({ where: { name } });
   }
 
-  async findByMiniUuid(miniUuid: string): Promise<Table | null> {
-    return this.tableRepo.findOne({ where: { miniUuid } });
+  async findByTableCode(tableCode: string): Promise<Table | null> {
+    return this.tableRepo.findOne({ where: { tableCode } });
   }
 }

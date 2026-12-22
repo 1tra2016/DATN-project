@@ -3,10 +3,10 @@ import { backoff, OutboxPublisher } from './outbox.publisher.js';
 import { enqueueAvailability } from './outbox.js';
 import { eventType } from './availability.contract.js';
 
-test('outbox uses the transaction manager and increments per-item version', async () => {
-  const manager = { query: jest.fn().mockResolvedValueOnce([{ version: '8' }]) };
-  await enqueueAvailability(manager as any, 7, false);
-  const [id, type, itemId, payload] = manager.query.mock.calls[1][1];
+test('outbox uses the transaction manager and records the supplied item version', async () => {
+  const manager = { query: jest.fn() };
+  await enqueueAvailability(manager as any, 7, false, 8);
+  const [id, type, itemId, payload] = manager.query.mock.calls[0][1];
   expect([type, itemId]).toEqual([eventType, 7]);
   expect(JSON.parse(payload)).toMatchObject({ eventId: id, eventType, version: 1, data: { itemId: 7, itemVersion: 8, isRemain: false } });
 });

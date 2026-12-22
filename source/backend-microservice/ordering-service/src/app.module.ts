@@ -18,6 +18,7 @@ function validateConnections(env: Record<string, string>) {
   for (const name of ['IDENTITY_URL', 'CATALOG_URL']) {
     if (!env[name] || !['http:', 'https:'].includes(new URL(env[name]).protocol)) throw new Error('Invalid ' + name);
   }
+  if (!env.PAYMENT_INTERNAL_KEY || env.PAYMENT_INTERNAL_KEY.length<32) throw Error('Missing PAYMENT_INTERNAL_KEY');
   return env;
 }
 

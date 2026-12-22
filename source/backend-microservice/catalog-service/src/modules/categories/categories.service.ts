@@ -1,4 +1,5 @@
 import { Injectable, Inject, InjectionToken, ConflictException, NotFoundException, BadRequestException } from '@nestjs/common';
+import { QueryFailedError } from 'typeorm';
 import { Category } from './entities/category.entity.js';
 import type { ICategoryRepository } from './repositories/category.repository.interface.js';
 import  type { IItemRepository } from '@modules/items/repositories/item.repo.interface.js';
@@ -61,31 +62,32 @@ export class CategoriesService {
   async delete(id: number): Promise<void> {
     await this.findById(id);
 
-    // Retrieve both active and soft-deleted items belonging to this category.
-    const items = await this.itemRepository.findWithOptions({
-      where: { category: { id } },
-      withDeleted: true,
+    const linked = await this.itemRepository.findWithOptions({
+      select: { id: true },
+      where: { categoryId: id },
+      take: 1,
     });
+    if (linked.length) throw this.categoryHasItems();
 
-    const activeItems = items.filter((item) => !item.deletedAt);
-    if (activeItems.length > 0) {
-      throw new BadRequestException({
-        message: 'Cannot delete category because active items are linked to it',
-        errorCode: ErrorCode.CATEGORY_HAS_ITEMS,
-      });
-    }
-
-    const softDeletedItems = items.filter((item) => !!item.deletedAt);
-    if (softDeletedItems.length > 0) {
-      // Manually set categoryId to null for all soft-deleted items.
-      // This bypasses the RESTRICT foreign key constraint at the database level.
-      for (const item of softDeletedItems) {
-        item.categoryId = null;
+    try {
+      await this.categoryRepository.delete(id);
+    } catch (error) {
+      // An item may have been linked after the check above.
+      if (error instanceof QueryFailedError) {
+        const pg = error.driverError as Error & { code?: string; constraint?: string };
+        if ((pg.code === '23001' || pg.code === '23503') && pg.constraint === 'FK_0c4aa809ddf5b0c6ca45d8a8e80') {
+          throw this.categoryHasItems();
+        }
       }
-      await this.itemRepository.saveMany(softDeletedItems);
+      throw error;
     }
+  }
 
-    await this.categoryRepository.delete(id);
+  private categoryHasItems(): BadRequestException {
+    return new BadRequestException({
+      message: 'Cannot delete a category while items are linked to it',
+      errorCode: ErrorCode.CATEGORY_HAS_ITEMS,
+    });
   }
 
   async existsByName(name: string): Promise<void> {

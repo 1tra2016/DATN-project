@@ -4,7 +4,6 @@ export interface ItemSnapshot {
   id: number;
   name: string;
   price: number;
-  deletedAt: string | null;
   isRemain: boolean;
 }
 @Injectable()

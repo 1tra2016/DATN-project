@@ -1,5 +1,12 @@
 name: dant-ms
+x-tracing: &tracing
+  OTEL_EXPORTER_OTLP_ENDPOINT: http://jaeger:4318
 services:
+  jaeger:
+    image: cr.jaegertracing.io/jaegertracing/jaeger:2.23.0
+    ports:
+      - "127.0.0.1:${JAEGER_UI_PORT:-16686}:16686"
+      - "127.0.0.1:${JAEGER_OTLP_PORT:-4318}:4318"
   rabbitmq:
     image: rabbitmq:4-management
     hostname: restaurant-rabbit
@@ -20,7 +27,7 @@ services:
   gateway:
     build: ./gateway
     ports: ["127.0.0.1:${GATEWAY_PORT:-3000}:80"]
-    depends_on: [identity, catalog, ordering]
+    depends_on: [identity, catalog, ordering, payment, jaeger]
   identity-db:
     networks: [identity-storage]
     image: postgres:17-alpine
@@ -48,6 +55,7 @@ services:
       identity-db:
         condition: service_healthy
     environment:
+      <<: *tracing
       DB_HOST: identity-db
       DB_USER: identity
       DB_PASS: "${IDENTITY_DB_PASS:?Run node scripts/init.cjs}"
@@ -96,6 +104,7 @@ services:
       RABBITMQ_PORT: "5672"
       RABBITMQ_USER: "${RABBITMQ_USER}"
       RABBITMQ_PASSWORD: "${RABBITMQ_PASSWORD}"
+      <<: *tracing
       DB_HOST: catalog-db
       DB_USER: catalog
       DB_PASS: "${CATALOG_DB_PASS:?Run node scripts/init.cjs}"
@@ -143,6 +152,7 @@ services:
       RABBITMQ_PORT: "5672"
       RABBITMQ_USER: "${RABBITMQ_USER}"
       RABBITMQ_PASSWORD: "${RABBITMQ_PASSWORD}"
+      <<: *tracing
       DB_HOST: ordering-db
       DB_USER: ordering
       DB_PASS: "${ORDERING_DB_PASS:?Run node scripts/init.cjs}"
@@ -154,6 +164,52 @@ services:
       IDENTITY_URL: http://identity:3000
       CATALOG_URL: http://catalog:3000
       INTERNAL_KEY: "${INTERNAL_KEY:-}"
+      PAYMENT_INTERNAL_KEY: "${PAYMENT_INTERNAL_KEY:?Run npm run broker:init}"
+      PAYMENT_URL: http://payment:3000
+      PUBLIC_API_BASE_URL: "${PUBLIC_API_BASE_URL:-}"
+  payment-db:
+    networks: [payment-storage]
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: payment
+      POSTGRES_USER: payment
+      POSTGRES_PASSWORD: "${PAYMENT_DB_PASS:?Run node scripts/init.cjs}"
+    volumes:
+      - payment-data:/var/lib/postgresql/data
+      - ./payment-service/migrations:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "payment"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+  payment:
+    networks: [default, messaging, payment-storage]
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/api/docs-json').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+    build: ./payment-service
+    depends_on:
+      payment-db:
+        condition: service_healthy
+    environment:
+      RABBITMQ_HOST: rabbitmq
+      RABBITMQ_PORT: "5672"
+      RABBITMQ_USER: "${RABBITMQ_USER}"
+      RABBITMQ_PASSWORD: "${RABBITMQ_PASSWORD}"
+      <<: *tracing
+      DB_HOST: payment-db
+      DB_USER: payment
+      DB_PASS: "${PAYMENT_DB_PASS:?Run node scripts/init.cjs}"
+      DB_NAME: payment
+      DB_PORT: "5432"
+      DB_SYNC: "${DB_SYNC:-false}"
+      NODE_ENV: "${NODE_ENV:-test}"
+      CORS_ORIGIN: "${CORS_ORIGIN:-http://localhost:3001,http://localhost:8080}"
+      IDENTITY_URL: http://identity:3000
+      ORDERING_URL: http://ordering:3000
+      PAYMENT_INTERNAL_KEY: "${PAYMENT_INTERNAL_KEY:-}"
       VNPAY_TMN_CODE: "${VNPAY_TMN_CODE:-}"
       VNPAY_SECURE_SECRET: "${VNPAY_SECURE_SECRET:-}"
       VNPAY_RETURN_URL: "${VNPAY_RETURN_URL:-}"
@@ -167,6 +223,7 @@ volumes:
   identity-data:
   catalog-data:
   ordering-data:
+  payment-data:
 networks:
   broker-local: {}
   messaging:
@@ -176,4 +233,6 @@ networks:
   catalog-storage:
     internal: true
   ordering-storage:
+    internal: true
+  payment-storage:
     internal: true

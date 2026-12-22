@@ -1,0 +1,36 @@
+@startuml
+skinparam dpi 170
+skinparam backgroundColor white
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam defaultFontSize 15
+skinparam defaultFontColor #132E42
+skinparam ArrowColor #315875
+skinparam BorderColor #315875
+skinparam roundCorner 8
+skinparam activityBackgroundColor #E8F3F5
+skinparam usecaseBackgroundColor #EBF4FC
+skinparam rectangleBackgroundColor #F1F7FB
+skinparam entityBackgroundColor #E8F3F5
+skinparam packageBackgroundColor #F8FAFC
+start
+:Quét mã QR hoặc nhập mã bàn;
+:Tra cứu bàn theo mã rút gọn;
+if (Bàn tồn tại và chưa đóng?) then (Có)
+  :Mở giao diện khách với tableId;
+else (Không)
+  :Thông báo không thể tham gia bàn;
+  stop
+endif
+:Chọn món, số lượng và ghi chú;
+:Gửi yêu cầu đặt món;
+:Kiểm tra lại bàn và tra cứu món tại Menu;
+if (Món hợp lệ và còn bán?) then (Có)
+  :Tính tiền theo giá tại Menu;
+  :Trong một giao dịch, lưu đơn NEW, chi tiết món\nvà chuyển bàn trống thành OCCUPIED;
+  :Trả mã theo dõi và thông báo đơn mới;
+else (Không)
+  :Báo lỗi, chưa ghi nhận đơn;
+endif
+stop
+@enduml

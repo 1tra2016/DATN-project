@@ -1,7 +1,7 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
 import {
-  IsString, IsNotEmpty, IsUUID, IsArray, ValidateNested,
+  IsString, IsNotEmpty, Matches, IsArray, ValidateNested,
   IsInt, Min, IsOptional, MaxLength, ArrayMinSize,
 } from 'class-validator';
 
@@ -24,10 +24,10 @@ export class CreateOrderItemDto {
 }
 
 export class CreateOrderDto {
-  @ApiProperty({ example: 'a1b2c3d4-e5f6-7890-abcd-ef1234567890', description: 'Table UUID from the public table list or QR code' })
-  @IsUUID()
+  @ApiProperty({ example: 'TB23U6A8QK', description: 'Public table code' })
+  @Matches(/^TB[23456789A-HJ-NP-Z]{8}$/)
   @IsNotEmpty()
-  tableId: string;
+  tableCode: string;
 
   @ApiProperty({ type: [CreateOrderItemDto], description: 'List of items to order' })
   @IsArray()

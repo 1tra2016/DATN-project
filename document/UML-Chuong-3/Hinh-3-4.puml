@@ -1,0 +1,37 @@
+@startuml
+skinparam dpi 170
+skinparam backgroundColor white
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam defaultFontSize 15
+skinparam defaultFontColor #132E42
+skinparam ArrowColor #315875
+skinparam BorderColor #315875
+skinparam roundCorner 8
+skinparam activityBackgroundColor #E8F3F5
+skinparam usecaseBackgroundColor #EBF4FC
+skinparam rectangleBackgroundColor #F1F7FB
+skinparam entityBackgroundColor #E8F3F5
+skinparam packageBackgroundColor #F8FAFC
+left to right direction
+actor "Khách hàng" as Guest
+actor "Người thu ngân" as Cashier
+rectangle "Thanh toán" {
+ usecase "Thanh toán trực tuyến" as Online
+ usecase "Thu tiền thủ công" as Cash
+ usecase "Kiểm tra và giữ\ncác đơn được chọn" as Hold
+ usecase "Xác minh kết quả\ntừ cổng thanh toán" as Verify
+ usecase "Ghi nhận khoản thu\ncần đối soát" as Review
+ usecase "Hủy phiên Stripe\nđang mở" as Expire
+}
+actor "VNPay / Stripe" as Gateway
+Guest -- Online
+Cashier -- Online
+Cashier -- Cash
+Cashier -- Expire
+Online ..> Hold : <<include>>
+Cash ..> Hold : <<include>>
+Gateway -- Verify
+Gateway -- Online
+Review ..> Verify : <<extend>>\n[thu bất thường]
+@enduml

@@ -1,3 +1,5 @@
+[Distributed tracing với OpenTelemetry và Jaeger](TRACING.md)
+
 # Backend nhà hàng – REST, RabbitMQ và Socket.IO
 
 Mỗi thư mục dưới đây là một project riêng. NestJS khởi động từ main.ts và nạp AppModule cố định. Mỗi service có package.json, package-lock.json, Dockerfile, cấu hình TypeScript, biến môi trường và schema riêng. Không cần chọn service bằng biến SERVICE. Thư mục gốc chỉ điều phối lệnh và kiểm thử tích hợp.

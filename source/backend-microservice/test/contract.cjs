@@ -1,9 +1,17 @@
 const assert = require('node:assert/strict');
 const fs=require('node:fs');
 const contract=name=>fs.readFileSync(name+'-service/src/messaging/availability.contract.ts','utf8').replace(/\r/g,'');
+const paymentContract=name=>fs.readFileSync(name+'-service/src/messaging/payment.contract.ts','utf8').replace(/\r/g,'');
+assert.equal(paymentContract('payment'),paymentContract('ordering'));
 assert.equal(contract('catalog'),contract('ordering'));
-const baseline = require('../../backend/openapi.json');
-assert.deepEqual(require('../gateway/openapi.json'), baseline);
+// The gateway exposes the current public contract, including table codes.
+const baseline = require('../gateway/openapi.json');
+assert.ok(baseline.paths['/api/tables/code/{tableCode}']);
+for (const name of ['CreateOrderDto','CreateCustomerPaymentDto']) {
+  const dto = baseline.components.schemas[name];
+  assert.ok(dto.required.includes('tableCode') && !dto.properties.tableId);
+}
+assert.equal(baseline.components.schemas.TableResponseDto.properties.id.type,'number');
 const routes = [
   ...require('node:fs')
     .readFileSync('gateway/default.conf', 'utf8')
@@ -11,7 +19,7 @@ const routes = [
 ];
 const paths = {},
   schemas = {};
-for (const name of ['identity', 'catalog', 'ordering']) {
+for (const name of ['identity', 'catalog', 'ordering', 'payment']) {
   const spec = require('../' + name + '-openapi.json');
   for (const [path, value] of Object.entries(spec.paths)) {
     assert(!paths[path], path);

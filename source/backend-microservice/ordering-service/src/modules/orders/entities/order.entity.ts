@@ -8,8 +8,8 @@ export class Order {
   @PrimaryGeneratedColumn()
   id: number;
 
-  @Column({ name: 'table_id', type: 'uuid' })
-  tableId: string;
+  @Column({ name: 'table_id', type: 'int' })
+  tableId: number;
 
   /**
    * Secure random UUID exposed to customers for order tracking.

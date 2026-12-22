@@ -33,6 +33,7 @@ import {
 import {
   createCustomerOrder,
   createCustomerPayment,
+  releaseCheckout,
   getCustomerTable,
   listActiveTableOrders,
   listCustomerMenu,
@@ -126,7 +127,7 @@ function getOrderStatusClass(status: string) {
   );
 }
 
-function getTableJoinUrl(miniUuid: string): string {
+function getTableJoinUrl(normalizedCode: string): string {
   const configuredApiUrl =
     import.meta.env.VITE_API_BASE_URL ?? "http://localhost:3000/api";
   const apiUrl = new URL(configuredApiUrl);
@@ -142,7 +143,7 @@ function getTableJoinUrl(miniUuid: string): string {
     ? apiUrl.toString()
     : `${apiUrl.toString()}/`;
   return new URL(
-    `tables/join/${encodeURIComponent(miniUuid)}`,
+    `tables/join/${encodeURIComponent(normalizedCode)}`,
     baseUrl,
   ).toString();
 }
@@ -154,14 +155,14 @@ export default function HomeRoute() {
   });
   const createOrder = useMutation({ mutationFn: createCustomerOrder });
   const [searchParams] = useSearchParams();
-  const joinedTableId = searchParams.get("tableId") ?? "";
+  const joinedTableCode = searchParams.get("tableCode") ?? "";
   const tableLookupQuery = useQuery({
-    queryKey: ["customer-table", joinedTableId],
+    queryKey: ["customer-table", joinedTableCode],
     queryFn: () =>
       getCustomerTable(
-        joinedTableId || "00000000-0000-0000-0000-000000000000",
+        joinedTableCode,
       ),
-    enabled: Boolean(joinedTableId),
+    enabled: Boolean(joinedTableCode),
   });
   const [menuSearch, setMenuSearch] = useState("");
   const deferredMenuSearch = useDeferredValue(menuSearch.trim());
@@ -187,14 +188,35 @@ export default function HomeRoute() {
       verifyCustomerStripeReturn(sessionId),
   });
   const [manualEntry, setManualEntry] = useState(false);
+  const [enteredCode, setEnteredCode] = useState("");
   const [tableCode, setTableCode] = useState("");
-  const [tableId, setTableId] = useState("");
   const [tableName, setTableName] = useState("");
   const [tableStatus, setTableStatus] = useState<TableStatus>("AVAILABLE");
   const [selectedTrackingCodes, setSelectedTrackingCodes] = useState<string[]>(
     [],
   );
   const [selectedPaymentMethod, setSelectedPaymentMethod] = useState("");
+  type SavedCheckout = {
+    reference: string;
+    cancelToken: string;
+    provider: string;
+    codes: string[];
+  };
+  const [sessions, setSessions] = useState<SavedCheckout[]>([]);
+  const [releasing, setReleasing] = useState(false);
+  const storageKey = 'checkout:' + tableCode;
+  useEffect(() => {
+    if (!tableCode) return;
+    try {
+      const stored = JSON.parse(sessionStorage.getItem(storageKey) ?? '[]');
+      setSessions(Array.isArray(stored) ? stored.filter(s => Array.isArray(s?.codes)) : []);
+    } catch { setSessions([]); }
+  }, [storageKey, tableCode]);
+  function rememberSessions(next: SavedCheckout[]) {
+    setSessions(next);
+    try { sessionStorage.setItem(storageKey, JSON.stringify(next)); }
+    catch { /* Staff can release the checkout if browser storage is disabled. */ }
+  }
   const [paymentError, setPaymentError] = useState("");
   const [paymentReturnResult, setPaymentReturnResult] = useState<{
     isSuccess: boolean;
@@ -210,10 +232,10 @@ export default function HomeRoute() {
   const vnpayTransactionReference = searchParams.get("vnp_TxnRef") ?? "";
   const stripeSessionId = searchParams.get("session_id") ?? "";
   const activeOrdersQuery = useQuery({
-    queryKey: ["customer-active-table-orders", tableId],
-    queryFn: () => listActiveTableOrders(tableId),
+    queryKey: ["customer-active-table-orders", tableCode],
+    queryFn: () => listActiveTableOrders(tableCode),
     enabled:
-      Boolean(tableId) &&
+      Boolean(tableCode) &&
       tableStatus === "OCCUPIED" &&
       (screen === "orders" || screen === "payment"),
   });
@@ -223,7 +245,7 @@ export default function HomeRoute() {
   const [error, setError] = useState("");
 
   useEffect(() => {
-    if (!joinedTableId) return;
+    if (!joinedTableCode) return;
     if (tableLookupQuery.isError) {
       setError("Không thể xác thực mã bàn. Vui lòng kiểm tra mã và thử lại.");
       return;
@@ -236,13 +258,13 @@ export default function HomeRoute() {
       return;
     }
 
-    setTableId(table.id);
+    setTableCode(table.tableCode);
     setTableName(table.name);
     setTableStatus(table.status);
     setError("");
     setScreen("menu");
   }, [
-    joinedTableId,
+    joinedTableCode,
     tableLookupQuery.data,
     tableLookupQuery.isError,
   ]);
@@ -294,7 +316,7 @@ export default function HomeRoute() {
     if (isStripeCancelReturn) {
       setPaymentReturnResult({
         isSuccess: false,
-        message: "Bạn đã hủy thanh toán Stripe. Bạn có thể thử lại.",
+        message: "Bạn đã rời Stripe. Chọn lại đơn và hủy phiên cũ nếu muốn đổi phương thức.",
       });
       setScreen("orders");
       return;
@@ -393,10 +415,10 @@ export default function HomeRoute() {
   );
   const realtimeStatus = useOrderRealtime({
     enabled:
-      Boolean(tableId) &&
+      Boolean(tableCode) &&
       tableStatus === "OCCUPIED" &&
       (screen === "tracking" || screen === "orders" || screen === "payment"),
-    tableId,
+    tableCode,
     trackingCodes,
     onStatusChanged: handleOrderStatusChanged,
   });
@@ -452,14 +474,14 @@ export default function HomeRoute() {
 
   async function placeOrder() {
     setError("");
-    if (!tableId) {
+    if (!tableCode) {
       setError("Vui lòng chọn bàn trước khi đặt món.");
       return;
     }
 
     try {
       const result = await createOrder.mutateAsync({
-        tableId,
+        tableCode,
         items: cart.map(({ item, quantity, note }) => ({
           itemId: item.id,
           quantity,
@@ -498,9 +520,51 @@ export default function HomeRoute() {
     setPaymentError("");
   }
 
+  const matchingSessions = sessions.filter(s =>
+    selectedPayableOrders.some(order => s.codes.includes(order.trackingCode)),
+  );
+
+  function destinationFor(session: SavedCheckout) {
+    const method = selectedPaymentMethod;
+    if ((method === "VNPAY" || method === "STRIPE") && method !== session.provider &&
+        selectedPayableOrders.length === session.codes.length &&
+        selectedPayableOrders.every(o => session.codes.includes(o.trackingCode))) return method;
+    return undefined;
+  }
+
+  async function changeMethod(session: SavedCheckout) {
+    const destination = destinationFor(session);
+    if (releasing || !window.confirm(
+      `${destination ? "Chuyển từ " + session.provider + " sang " + destination : "Hủy phiên " + session.provider} cho toàn bộ đơn ${session.codes.join(', ')}? Chỉ xác nhận nếu chưa bị trừ tiền. Đóng trang thanh toán cũ và không sử dụng lại liên kết đó.`,
+    )) return;
+    setReleasing(true);
+    setPaymentError("");
+    try {
+      const result = await releaseCheckout(
+        session.reference,
+        session.cancelToken,
+        destination,
+      );
+      if ("paymentUrl" in result) {
+        rememberSessions([...sessions.filter(s => s.reference !== session.reference), {
+          reference: result.reference, cancelToken: result.cancelToken,
+          provider: result.provider, codes: session.codes,
+        }]);
+        window.location.assign(result.paymentUrl);
+        return;
+      }
+      rememberSessions(sessions.filter(s => s.reference !== session.reference));
+      await activeOrdersQuery.refetch();
+      setPaymentReturnResult(null);
+    } catch (error) {
+      setPaymentError(error instanceof Error ? error.message : "Chưa thể đổi phương thức. Vui lòng liên hệ thu ngân.");
+      void activeOrdersQuery.refetch();
+    } finally { setReleasing(false); }
+  }
+
   async function startCustomerPayment() {
     setPaymentError("");
-    if (!tableId || selectedPayableOrders.length === 0) {
+    if (!tableCode || selectedPayableOrders.length === 0) {
       setPaymentError("Vui lòng chọn ít nhất một đơn đã phục vụ.");
       return;
     }
@@ -511,12 +575,16 @@ export default function HomeRoute() {
 
     try {
       const payment = await createCustomerPaymentMutation.mutateAsync({
-        tableId,
+        tableCode,
         trackingCodes: selectedPayableOrders.map(
           (activeOrder) => activeOrder.trackingCode,
         ),
         provider: selectedPaymentMethod,
       });
+      rememberSessions([...sessions, {
+        reference: payment.reference, cancelToken: payment.cancelToken,
+        provider: payment.provider, codes: selectedPayableOrders.map(o => o.trackingCode),
+      }]);
       window.location.assign(payment.paymentUrl);
     } catch (paymentRequestError: unknown) {
       setPaymentError(
@@ -527,16 +595,16 @@ export default function HomeRoute() {
     }
   }
 
-  function joinByMiniUuid(event: FormEvent<HTMLFormElement>) {
+  function joinByTableCode(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const miniUuid = tableCode.trim().toUpperCase();
-    if (!/^TB[23456789A-HJ-NP-Z]{8}$/.test(miniUuid)) {
+    const normalizedCode = enteredCode.trim().toUpperCase();
+    if (!/^TB[23456789A-HJ-NP-Z]{8}$/.test(normalizedCode)) {
       setError("Mã bàn không đúng định dạng. Vui lòng kiểm tra và thử lại.");
       return;
     }
 
     try {
-      window.location.assign(getTableJoinUrl(miniUuid));
+      window.location.assign(getTableJoinUrl(normalizedCode));
     } catch (joinError) {
       setError(
         joinError instanceof Error
@@ -578,7 +646,7 @@ export default function HomeRoute() {
               <p className="mt-3 text-xs text-[#8d766b]">
                 Mã bàn có trên mã QR do nhà hàng cung cấp.
               </p>
-              {joinedTableId && tableLookupQuery.isLoading && (
+              {joinedTableCode && tableLookupQuery.isLoading && (
                 <p className="mt-3 text-sm text-[#846e63]">Đang xác thực bàn…</p>
               )}
               {error && !manualEntry && (
@@ -1261,7 +1329,18 @@ export default function HomeRoute() {
             </div>
 
             <div className="border-t border-[#eadfd7] bg-white p-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
-              {selectedPaymentMethod === "CASH_AT_COUNTER" ? (
+              {matchingSessions.length > 0 ? (
+                <div className="space-y-2" aria-live="polite">
+                  <p className="text-sm">Kiểm tra phiên cũ trước khi thanh toán lại. Nếu đã bị trừ tiền, hãy liên hệ thu ngân.</p>
+                  {matchingSessions.map(session => (
+                    <button key={session.reference} disabled={releasing}
+                      onClick={() => void changeMethod(session)}
+                      className="w-full rounded-xl bg-[#9a442d] p-3 font-bold text-white disabled:opacity-50">
+                      {releasing ? "Đang kiểm tra…" : destinationFor(session) ? `Chuyển sang ${destinationFor(session)} · ${session.codes.join(", ")}` : `Kiểm tra và hủy phiên ${session.provider} · ${session.codes.join(", ")}`}
+                    </button>
+                  ))}
+                </div>
+              ) : selectedPaymentMethod === "CASH_AT_COUNTER" ? (
                 <button
                   onClick={() => setScreen("orders")}
                   className="flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-[#9a442d] font-bold text-white transition hover:bg-[#813721]"
@@ -1391,7 +1470,7 @@ export default function HomeRoute() {
                 </div>
                 <IconMapPin size={28} className="text-[#9a442d]" />
               </div>
-              <form onSubmit={joinByMiniUuid}>
+              <form onSubmit={joinByTableCode}>
                 <label
                   htmlFor="table-code"
                   className="mb-2 block text-sm font-semibold"
@@ -1403,9 +1482,9 @@ export default function HomeRoute() {
                   autoFocus
                   autoCapitalize="characters"
                   maxLength={10}
-                  value={tableCode}
+                  value={enteredCode}
                   onChange={(event) => {
-                    setTableCode(event.target.value.toUpperCase());
+                    setEnteredCode(event.target.value.toUpperCase());
                     setError("");
                   }}
                   placeholder="Ví dụ: TB23U6A8QK"

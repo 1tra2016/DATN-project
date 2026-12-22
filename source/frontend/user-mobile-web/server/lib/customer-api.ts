@@ -189,21 +189,21 @@ export async function listCustomerMenu() {
   }));
 }
 
-export async function getCustomerTableById(
-  tableId: string,
+export async function getCustomerTableByCode(
+  tableCode: string,
 ) {
   const response = await requestApi(
-    `tables/${encodeURIComponent(tableId)}`,
+    `tables/code/${encodeURIComponent(tableCode)}`,
     customerTableEnvelopeSchema,
   );
   return response.data;
 }
 
 export async function listActiveTableOrders(
-  tableId: string,
+  tableCode: string,
 ): Promise<CustomerActiveOrderDto[]> {
   const response = await requestApi(
-    `customer/tables/${encodeURIComponent(tableId)}/orders`,
+    `customer/tables/${encodeURIComponent(tableCode)}/orders`,
     customerActiveOrdersEnvelopeSchema,
   );
   return response.data;

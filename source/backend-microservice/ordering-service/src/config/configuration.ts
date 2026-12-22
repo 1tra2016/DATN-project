@@ -14,13 +14,4 @@ export default () => ({
     database: process.env.DB_NAME,
     ssl: process.env.DB_SSL === 'true',
   },
-  vnpay: {
-    tmnCode: process.env.VNPAY_TMN_CODE,
-    secureSecret: process.env.VNPAY_SECURE_SECRET,
-    returnUrl: process.env.VNPAY_RETURN_URL,
-  },
-  stripe: {
-    secretKey: process.env.STRIPE_SECRET_KEY,
-    webhookSecret: process.env.STRIPE_WEBHOOK_SECRET,
-  },
 });

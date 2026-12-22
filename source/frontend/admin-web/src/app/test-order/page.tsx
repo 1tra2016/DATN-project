@@ -37,7 +37,7 @@ interface CartItem {
 
 interface OrderResponse {
   id: number;
-  tableId: string;
+  tableCode: string;
   trackingCode: string;
   status: 'NEW' | 'PREPARING' | 'SERVED' | 'PAID' | 'CANCEL';
   totalAmount: number;
@@ -55,7 +55,7 @@ function Simulator() {
   const [loadingItems, setLoadingItems] = useState(false);
 
   // Selection state
-  const [selectedTableId, setSelectedTableId] = useState<string>('');
+  const [selectedTableCode, setSelectedTableCode] = useState<string>('');
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [cart, setCart] = useState<CartItem[]>([]);
   
@@ -179,8 +179,8 @@ function Simulator() {
 
   // Place order
   const handlePlaceOrder = async () => {
-    if (!selectedTableId) {
-      toast.error('Vui lòng chọn hoặc nhập mã bàn UUID!');
+    if (!selectedTableCode) {
+      toast.error('Vui lòng chọn hoặc nhập mã bàn!');
       return;
     }
     if (cart.length === 0) {
@@ -191,7 +191,7 @@ function Simulator() {
     setIsPlacingOrder(true);
     try {
       const payload = {
-        tableId: selectedTableId,
+        tableCode: selectedTableCode,
         items: cart.map(c => ({
           itemId: c.item.id,
           quantity: c.quantity,
@@ -307,7 +307,7 @@ function Simulator() {
                 <Hash className="size-4" /> 1. Chọn Bàn Giả Lập
               </CardTitle>
               <CardDescription className="text-slate-400">
-                Khách hàng quét mã QR sẽ nhận được Table UUID. Chọn bàn trong danh sách (nếu đăng nhập) hoặc dán thủ công.
+                Khách hàng quét mã QR sẽ nhận được mã bàn. Chọn bàn trong danh sách (nếu đăng nhập) hoặc dán thủ công.
               </CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
@@ -321,22 +321,22 @@ function Simulator() {
                       </div>
                     ) : (
                       <Select 
-                        value={selectedTableId} 
+                        value={selectedTableCode}
                         onValueChange={(val) => {
-                          setSelectedTableId(val ?? '');
+                          setSelectedTableCode(val ?? '');
                           if (val) {
-                            toast.success(`Đã chọn bàn: ${tables.find(t => t.id === val)?.name || val}`);
+                            toast.success(`Đã chọn bàn: ${tables.find(t => t.tableCode === val)?.name || val}`);
                           }
                         }}
                       >
                         <SelectTrigger className="bg-slate-950 border-slate-800 text-slate-100 h-10 w-full">
                           <span className="flex-1 truncate text-left text-sm">
-                            {tables.find(t => t.id === selectedTableId)?.name ?? '-- Chọn một bàn từ hệ thống --'}
+                            {tables.find(t => t.tableCode === selectedTableCode)?.name ?? '-- Chọn một bàn từ hệ thống --'}
                           </span>
                         </SelectTrigger>
                         <SelectContent className="bg-slate-950 border-slate-800 text-slate-100">
                           {tables.map(t => (
-                            <SelectItem key={t.id} value={t.id} className="focus:bg-slate-800 focus:text-white">
+                            <SelectItem key={t.id} value={t.tableCode} className="focus:bg-slate-800 focus:text-white">
                               {t.name} (Sức chứa: {t.capacity}) - [{t.status}]
                             </SelectItem>
                           ))}
@@ -348,12 +348,12 @@ function Simulator() {
                     )}
                   </div>
                   <div className="space-y-1.5">
-                    <Label htmlFor="table-uuid" className="text-xs text-slate-400 font-medium">Mã UUID Bàn (Tự động điền hoặc nhập)</Label>
+                    <Label htmlFor="table-code" className="text-xs text-slate-400 font-medium">Mã bàn (Tự động điền hoặc nhập)</Label>
                     <Input 
-                      id="table-uuid"
-                      value={selectedTableId}
-                      onChange={(e) => setSelectedTableId(e.target.value)}
-                      placeholder="e.g. 123e4567-e89b-12d3-a456-426614174000"
+                      id="table-code"
+                      value={selectedTableCode}
+                      onChange={(e) => setSelectedTableCode(e.target.value)}
+                      placeholder="e.g. TB23U6A8QK"
                       className="bg-slate-950 border-slate-800 text-slate-100 h-10 placeholder:text-slate-600"
                     />
                   </div>
@@ -362,15 +362,15 @@ function Simulator() {
                 <div className="space-y-2">
                   <div className="flex items-center gap-2 p-3 bg-amber-500/10 border border-amber-500/20 text-amber-500 rounded-lg text-xs leading-relaxed">
                     <AlertTriangle className="size-4 shrink-0" />
-                    <span>Bạn đang chạy ẩn danh. Đăng nhập trang quản trị để tải danh sách bàn. Hiện tại, bạn phải dán thủ công Table UUID của bàn để test.</span>
+                    <span>Bạn đang chạy ẩn danh. Đăng nhập trang quản trị để tải danh sách bàn. Hiện tại, bạn phải dán thủ công mã bàn của bàn để test.</span>
                   </div>
                   <div className="space-y-1.5">
-                    <Label htmlFor="table-uuid-anon" className="text-xs text-slate-400 font-medium">Dán mã Table UUID</Label>
+                    <Label htmlFor="table-code-anon" className="text-xs text-slate-400 font-medium">Nhập mã bàn</Label>
                     <Input 
-                      id="table-uuid-anon"
-                      value={selectedTableId}
-                      onChange={(e) => setSelectedTableId(e.target.value)}
-                      placeholder="e.g. 123e4567-e89b-12d3-a456-426614174000"
+                      id="table-code-anon"
+                      value={selectedTableCode}
+                      onChange={(e) => setSelectedTableCode(e.target.value)}
+                      placeholder="e.g. TB23U6A8QK"
                       className="bg-slate-950 border-slate-800 text-slate-100 h-10 placeholder:text-slate-600"
                     />
                   </div>
@@ -572,7 +572,7 @@ function Simulator() {
                     </div>
                     <div className="flex justify-between">
                       <span className="text-slate-500">Mã Bàn:</span>
-                      <span className="font-mono text-slate-400">{trackingOrder.tableId.slice(0, 8)}...</span>
+                      <span className="font-mono text-slate-400">{trackingOrder.tableCode}</span>
                     </div>
                     <div className="flex justify-between">
                       <span className="text-slate-500">Đặt lúc:</span>

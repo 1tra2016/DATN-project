@@ -37,7 +37,7 @@ type Method = CashierPaymentOption;
 /** Data for the single-order payment panel in the orders tab. */
 interface Bill {
   orderId: number;
-  tableId: string;
+  tableId: number;
   tableName: string;
   orders: Order[];
   total: number;
@@ -89,7 +89,7 @@ export function CashierBoard({ initialOrders, tables, token }: Props) {
 
   const [bill, setBill] = useState<Bill | null>(null);
   const [method, setMethod] = useState<Method>("CASH");
-  const [selectedTableId, setSelectedTableId] = useState<string | null>(null);
+  const [selectedTableId, setSelectedTableId] = useState<number | null>(null);
   const [onlineProviders, setOnlineProviders] =
     useState<OnlinePaymentProvider[]>([]);
 
@@ -344,7 +344,7 @@ export function CashierBoard({ initialOrders, tables, token }: Props) {
    */
   const createStaffPaymentUrl = useCallback(
     async (
-      tableId: string,
+      tableId: number,
       orderIds: number[],
       provider: OnlinePaymentProvider,
     ) => {
@@ -361,7 +361,7 @@ export function CashierBoard({ initialOrders, tables, token }: Props) {
 
   const startOnlinePayment = useCallback(
     async (
-      tableId: string,
+      tableId: number,
       orderIds: number[],
       provider: OnlinePaymentProvider,
     ) => {
@@ -408,7 +408,7 @@ export function CashierBoard({ initialOrders, tables, token }: Props) {
   // Payment — tables tab (table-wide or multi-select)
   // ──────────────────────────────────────────────────────────
 
-  const handlePayTable = async (tableId: string, paymentMethod: "CASH") => {
+  const handlePayTable = async (tableId: number, paymentMethod: "CASH") => {
     try {
       await orderService.payTable(token, tableId, paymentMethod);
       setOrders((prev) => prev.filter((o) => o.tableId !== tableId));
@@ -420,7 +420,7 @@ export function CashierBoard({ initialOrders, tables, token }: Props) {
   };
 
   const handlePayOrders = async (
-    tableId: string,
+    tableId: number,
     orderIds: number[],
     paymentMethod: "CASH",
   ) => {

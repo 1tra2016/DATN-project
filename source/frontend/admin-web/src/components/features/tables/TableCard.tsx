@@ -28,7 +28,7 @@ export function TableCard({ table, token, onEdit, onDelete, onToggle }: Props) {
     setQrSrc(null);
     setQrError(null);
 
-    void tableService.getQrPng(token, table.miniUuid).then((image) => {
+    void tableService.getQrPng(token, table.tableCode).then((image) => {
       if (!active) return;
       objectUrl = URL.createObjectURL(image);
       setQrSrc(objectUrl);
@@ -42,7 +42,7 @@ export function TableCard({ table, token, onEdit, onDelete, onToggle }: Props) {
       active = false;
       if (objectUrl) URL.revokeObjectURL(objectUrl);
     };
-  }, [table.miniUuid, token]);
+  }, [table.tableCode, token]);
 
   function downloadQr() {
     if (!qrSrc) return;
@@ -77,7 +77,7 @@ export function TableCard({ table, token, onEdit, onDelete, onToggle }: Props) {
             </span>
           )}
         </div>
-        <p className="text-center text-xs text-muted-foreground">Mã bàn: {table.miniUuid}</p>
+        <p className="text-center text-xs text-muted-foreground">Mã bàn: {table.tableCode}</p>
 
         {/* Tải QR + Toggle trạng thái */}
         <div className="flex items-center gap-2">

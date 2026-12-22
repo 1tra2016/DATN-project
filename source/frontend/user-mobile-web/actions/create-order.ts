@@ -12,7 +12,7 @@ import {
 
 export default defineAction({
   description:
-    "Place an anonymous customer order using a public table UUID and menu item IDs; returns the tracking code and server-calculated total.",
+    "Place an anonymous customer order using a public table code and menu item IDs; returns the tracking code and server-calculated total.",
   schema: createOrderRequestSchema,
   outputSchema: createOrderResultSchema,
   run: async (input) => {

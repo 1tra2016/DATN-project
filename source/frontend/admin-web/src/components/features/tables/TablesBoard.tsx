@@ -80,7 +80,7 @@ export function TablesBoard() {
     const WS_URL = API_BASE_URL.replace('/api', '');
     const socket = io(`${WS_URL}/orders`, { transports: ['websocket'] });
 
-    socket.on('table:status-changed', ({ tableId, status }: { tableId: string; status: TableStatus }) => {
+    socket.on('table:status-changed', ({ tableId, status }: { tableId: number; status: TableStatus }) => {
       setTables(prev => prev.map(t => t.id === tableId ? { ...t, status } : t));
     });
 

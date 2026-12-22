@@ -47,7 +47,6 @@ export class ItemRepository extends BaseRepository<Item> implements IItemReposit
       .createQueryBuilder('item')
       .select('item.categoryId', 'categoryId')
       .addSelect('COUNT(item.id)', 'count')
-      .where('item.deletedAt IS NULL')
       .groupBy('item.categoryId')
       .getRawMany();
 

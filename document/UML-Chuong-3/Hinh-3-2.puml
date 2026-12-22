@@ -1,0 +1,43 @@
+@startuml
+skinparam dpi 170
+skinparam backgroundColor white
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam defaultFontSize 15
+skinparam defaultFontColor #132E42
+skinparam ArrowColor #315875
+skinparam BorderColor #315875
+skinparam roundCorner 8
+skinparam activityBackgroundColor #E8F3F5
+skinparam usecaseBackgroundColor #EBF4FC
+skinparam rectangleBackgroundColor #F1F7FB
+skinparam entityBackgroundColor #E8F3F5
+skinparam packageBackgroundColor #F8FAFC
+left to right direction
+actor "Khách hàng" as Guest
+actor "Nhân viên" as Staff
+actor "Chủ nhà hàng" as Owner
+rectangle "Hệ thống quản lý đơn hàng" {
+ usecase "Xem thực đơn và đặt món" as A
+ usecase "Theo dõi đơn" as B
+ usecase "Thanh toán trực tuyến" as C
+ usecase "Xử lý đơn và yêu cầu hủy" as D
+ usecase "Thu tiền tại quầy" as E
+ usecase "Xem và chuyển trạng thái bàn" as F
+ usecase "Quản lý thực đơn và bàn" as G
+ usecase "Quản lý tài khoản" as H
+ usecase "Xem báo cáo" as I
+}
+Guest -- A
+Guest -- B
+Guest -- C
+Staff -- D
+Staff -- E
+Staff -- F
+Owner -- D
+Owner -- E
+Owner -- F
+Owner -- G
+Owner -- H
+Owner -- I
+@enduml

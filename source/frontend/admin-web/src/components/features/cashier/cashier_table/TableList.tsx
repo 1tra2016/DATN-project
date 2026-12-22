@@ -16,8 +16,8 @@ const GROUPS: { label: string; status: TblStatus }[] = [
 
 interface Props {
   rows: Row[];
-  selectedId: string | null;
-  onSelect: (id: string) => void;
+  selectedId: number | null;
+  onSelect: (id: number) => void;
 }
 
 export function TableList({ rows, selectedId, onSelect }: Props) {

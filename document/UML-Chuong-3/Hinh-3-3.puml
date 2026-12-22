@@ -1,0 +1,38 @@
+@startuml
+skinparam dpi 170
+skinparam backgroundColor white
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam defaultFontSize 15
+skinparam defaultFontColor #132E42
+skinparam ArrowColor #315875
+skinparam BorderColor #315875
+skinparam roundCorner 8
+skinparam activityBackgroundColor #E8F3F5
+skinparam usecaseBackgroundColor #EBF4FC
+skinparam rectangleBackgroundColor #F1F7FB
+skinparam entityBackgroundColor #E8F3F5
+skinparam packageBackgroundColor #F8FAFC
+left to right direction
+actor "Khách hàng" as K
+rectangle "Ứng dụng đặt món" {
+ usecase "Tham gia bàn" as T
+ usecase "Quét mã QR" as Q
+ usecase "Nhập mã bàn" as M
+ usecase "Xem thực đơn" as V
+ usecase "Điều chỉnh giỏ hàng" as G
+ usecase "Gửi đơn" as P
+ usecase "Kiểm tra bàn và món" as C
+ usecase "Tính tiền theo giá hiện tại" as A
+ usecase "Theo dõi đơn" as F
+}
+K -- T
+Q -left-|> T
+M -left-|> T
+K -- V
+K -- G
+K -- P
+P ..> C : <<include>>
+P ..> A : <<include>>
+K -- F
+@enduml

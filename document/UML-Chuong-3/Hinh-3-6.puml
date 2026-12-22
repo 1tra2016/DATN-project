@@ -1,0 +1,53 @@
+@startuml
+skinparam dpi 170
+skinparam backgroundColor white
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam defaultFontSize 15
+skinparam defaultFontColor #132E42
+skinparam ArrowColor #315875
+skinparam BorderColor #315875
+skinparam roundCorner 8
+skinparam activityBackgroundColor #E8F3F5
+skinparam usecaseBackgroundColor #EBF4FC
+skinparam rectangleBackgroundColor #F1F7FB
+skinparam entityBackgroundColor #E8F3F5
+skinparam packageBackgroundColor #F8FAFC
+hide footbox
+skinparam sequenceMessageFontSize 16
+actor "Khách" as K
+participant "Payment" as P
+participant "Ordering" as O
+participant "Cổng thu" as G
+queue "RabbitMQ" as R
+K -> P : Chọn đơn
+P -> O : Giữ đơn
+O --> P : Đơn và số tiền
+P -> P : Lưu PENDING
+P --> K : Liên kết
+K -> G : Thanh toán
+G -> P : IPN hoặc webhook
+P -> P : Xác minh và lọc trùng
+alt Thu đúng hạn
+ P -> O : Kiểm tra
+ alt Giữ chỗ hợp lệ
+  O --> P : Khớp
+  P -> P : Lưu SUCCESS và Outbox
+  P -> R : Phát kết quả thành công
+  R -> O : Chuyển kết quả
+  O -> O : Cập nhật đơn và bàn
+  O --> R : Xác nhận xử lý
+ else Ordering gián đoạn
+  P -> P : Lưu xác nhận, thử lại sau
+ else Giữ chỗ không hợp lệ
+  P -> P : Ghi ngoại lệ và Outbox
+ end
+else Thu muộn hoặc thu trùng đơn
+ P -> P : Ghi ngoại lệ và Outbox
+ P -> R : Phát sự kiện đối soát
+else Cổng báo thất bại
+ P -> R : Phát thất bại qua Outbox
+ R -> O : Chuyển kết quả
+ O -> O : Bỏ giữ chỗ hợp lệ
+end
+@enduml

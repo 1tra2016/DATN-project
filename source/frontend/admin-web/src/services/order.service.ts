@@ -27,7 +27,7 @@ interface BackendOrderItem {
 /** Shape of a single order as returned by the backend (TypeORM entity). */
 interface BackendOrder {
   id: number;
-  tableId: string;
+  tableId: number;
   trackingCode: string;
   status: OrderStatus;
   totalAmount: number;
@@ -38,7 +38,7 @@ interface BackendOrder {
   paidAt: string | null;
   cancellationDetails?: OrderCancellationDetails | null;
   /** Joined Table entity — contains the table's name. */
-  table: { id: string; name: string };
+  table: { id: number; name: string };
   orderItems: BackendOrderItem[];
 }
 
@@ -89,7 +89,7 @@ export interface StaffPaymentResult {
 export interface StripeReturnResult {
   isSuccess: boolean;
   message?: string;
-  data?: { tableId?: string; orderCount?: number; amount: number };
+  data?: { orderCount?: number; amount: number };
 }
 
 export type OrderCancellationDecision = 'APPROVE' | 'REJECT';
@@ -118,7 +118,7 @@ function mapOrder(raw: BackendOrder): Order {
   return {
     id: raw.id,
     tableId: raw.tableId,
-    tableName: raw.table?.name ?? `Table ${raw.tableId.slice(0, 6)}`,
+    tableName: raw.table?.name ?? `Table ${raw.tableId}`,
     status: raw.status,
     items,
     totalAmount: Number(raw.totalAmount),
@@ -162,6 +162,54 @@ export interface OrdersPageResult {
   limit: number;
   total: number;
   totalPages: number;
+}
+
+type PendingCheckout = {
+  reference: string;
+  provider: OnlinePaymentProvider;
+  amount: string;
+  orderIds: number[];
+};
+
+async function withMethodChange<T>(
+  token: string | null | undefined, tableId: number, orderIds: number[] | undefined,
+  destination: string, submit: () => Promise<T>,
+): Promise<T> {
+  {
+    const api = apiWithToken(token);
+    const { data } = await api.get<ApiRes<PendingCheckout[]>>(`/payments/staff/pending/${tableId}`);
+    const sessions = data.filter(s => !orderIds || s.orderIds.some(id => orderIds.includes(id)));
+    if (!sessions.length) return submit();
+    const direct = (destination === 'VNPAY' || destination === 'STRIPE') &&
+      sessions.length === 1 && orderIds && sessions[0].orderIds.length === orderIds.length &&
+      sessions[0].provider !== destination;
+    const details = sessions.map(s =>
+      `${s.provider} · ${Number(s.amount).toLocaleString('vi-VN')} đ · đơn ${s.orderIds.join(', ')}`,
+    ).join('\n');
+    const next = destination === 'CASH' ? 'tiền mặt' : destination === 'TRANSFER' ? 'chuyển khoản' : destination;
+    if (!window.confirm(
+      `Hủy toàn bộ các phiên sau để chuyển sang ${next}?\n${details}\nChỉ xác nhận khi khách chưa bị trừ tiền và đã đóng trang cũ. Không dùng lại liên kết VNPay cũ.`,
+    )) throw new Error('Đã giữ nguyên phương thức thanh toán.');
+    if (direct) {
+      for (const session of sessions) {
+        const result = await api.post<ApiRes<StaffPaymentResult>>(
+          `/payments/staff/checkout/${encodeURIComponent(session.reference)}/change-method`,
+          { provider: destination },
+        );
+        return result as unknown as T;
+      }
+      throw new Error('Không nhận được phiên thanh toán mới.');
+    }
+    for (const session of sessions) {
+      const result = await api.post<ApiRes<{released: boolean}>>(
+        `/payments/staff/checkout/${encodeURIComponent(session.reference)}/change-method`, {},
+      );
+      if (!result.data.released) throw new Error('Chưa giải phóng được đơn. Vui lòng kiểm tra lại.');
+    }
+    // A table-wide selection may have changed while checking the gateway.
+    if (!orderIds) throw new Error('Đã hủy phiên cũ. Kiểm tra lại danh sách đơn và xác nhận thu tiền cả bàn.');
+    return submit();
+  }
 }
 
 export const orderService = {
@@ -305,12 +353,11 @@ export const orderService = {
    */
   async payTable(
     token: string | null | undefined,
-    tableId: string,
+    tableId: number,
     paymentMethod: 'CASH' | 'TRANSFER',
   ): Promise<void> {
-    await apiWithToken(token).post(
-      `/payments/checkout-table/${tableId}`,
-      { paymentMethod },
+    await withMethodChange(token, tableId, undefined, paymentMethod, () =>
+      apiWithToken(token).post(`/payments/checkout-table/${tableId}`, { paymentMethod }),
     );
   },
 
@@ -322,15 +369,13 @@ export const orderService = {
    */
   async payOrders(
     token: string | null | undefined,
-    tableId: string,
+    tableId: number,
     orderIds: number[],
     paymentMethod: 'CASH' | 'TRANSFER',
   ): Promise<void> {
-    await apiWithToken(token).post('/payments/checkout-orders', {
-      tableId,
-      orderIds,
-      paymentMethod,
-    });
+    await withMethodChange(token, tableId, orderIds, paymentMethod, () =>
+      apiWithToken(token).post('/payments/checkout-orders', { tableId, orderIds, paymentMethod }),
+    );
   },
 
   /**
@@ -357,13 +402,14 @@ export const orderService = {
   /** Create a gateway session for one or more cashier-selected served orders. */
   async createStaffPayment(
     token: string | null | undefined,
-    tableId: string,
+    tableId: number,
     orderIds: number[],
     provider: OnlinePaymentProvider,
   ): Promise<StaffPaymentResult> {
-    const res = await apiWithToken(token).post<ApiRes<StaffPaymentResult>>(
-      '/payments/staff/checkout',
-      { tableId, orderIds, provider },
+    const res = await withMethodChange(token, tableId, orderIds, provider, () =>
+      apiWithToken(token).post<ApiRes<StaffPaymentResult>>(
+        '/payments/staff/checkout', { tableId, orderIds, provider },
+      ),
     );
     return res.data;
   },

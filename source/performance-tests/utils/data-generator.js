@@ -5,22 +5,15 @@ import { getAuthToken } from './auth.js';
 import { expectEnvelope } from './helpers.js';
 
 export function loadOrderContext(requireStaffToken) {
-  const configuredTableId = __ENV.TABLE_ID?.trim();
-  const tableCode = __ENV.TABLE_CODE?.trim();
-  const tableIdIsUuid =
-    !!configuredTableId &&
-    /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(
-      configuredTableId,
-    );
-  const needsStaffToken =
-    requireStaffToken || !configuredTableId || !!tableCode || !tableIdIsUuid;
-  const token = needsStaffToken ? getAuthToken() : null;
+  const code = __ENV.TABLE_CODE?.trim().toUpperCase();
+  const token = requireStaffToken || !code ? getAuthToken() : null;
   const menuItems = loadAvailableMenuItems();
-  const tableId = loadTestTable(token);
+  const table = loadTestTable(token, code);
 
   return {
     token,
-    tableId,
+    tableId: table.id,
+    tableCode: table.tableCode,
     menuItems,
   };
 }
@@ -84,73 +77,24 @@ function loadAvailableMenuItems() {
   return availableItems;
 }
 
-function loadTestTable(token) {
-  const configuredTableCode =
-    __ENV.TABLE_CODE?.trim() ||
-    (__ENV.TABLE_ID &&
-    !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(
-      __ENV.TABLE_ID.trim(),
-    )
-      ? __ENV.TABLE_ID.trim()
-      : undefined);
-
-  if (configuredTableCode) {
-    if (!token) {
-      fail('TABLE_CODE requires AUTH_EMAIL and AUTH_PASSWORD to resolve the mini-UUID.');
-    }
-
-    const response = http.get(`${API_URL}/tables`, {
-      headers: { Authorization: `Bearer ${token}` },
+function loadTestTable(token, code) {
+  if (code && !/^TB[23456789A-HJ-NP-Z]{8}$/.test(code)) fail('Invalid TABLE_CODE');
+  if (!token && code) {
+    const response = http.get(`${API_URL}/tables/code/${code}`, {
       tags: { name: 'test_table_by_code_setup' },
     });
-    const data = expectEnvelope(response, 200, 'table list for mini-UUID');
-
-    if (!Array.isArray(data)) {
-      fail('GET /api/tables did not return a table list.');
-    }
-
-    const table = data.find(
-      (entry) =>
-        typeof entry.miniUuid === 'string' &&
-        entry.miniUuid.toUpperCase() === configuredTableCode.toUpperCase(),
-    );
-    if (!table) {
-      fail(
-        `TABLE_CODE=${configuredTableCode} was not found in GET /api/tables.`,
-      );
-    }
-    if (table.status === 'CLOSED') {
-      fail(`TABLE_CODE=${configuredTableCode} refers to a CLOSED table.`);
-    }
-    return table.id;
+    const table = expectEnvelope(response, 200, 'public table lookup');
+    if (table.status === 'CLOSED') fail('TABLE_CODE refers to a closed table');
+    return table;
   }
-
-  if (__ENV.TABLE_ID) {
-    const response = http.get(
-      `${API_URL}/tables/${encodeURIComponent(__ENV.TABLE_ID)}`,
-      {
-        headers: token ? { Authorization: `Bearer ${token}` } : {},
-        tags: { name: 'test_table_setup' },
-      },
-    );
-    const data = expectEnvelope(response, 200, 'test table');
-    if (data.status === 'CLOSED') {
-      fail('TABLE_ID refers to a CLOSED table, which cannot accept orders.');
-    }
-    return data.id;
-  }
-
-  const response = http.get(`${API_URL}/tables?status=AVAILABLE`, {
+  const response = http.get(`${API_URL}/tables`, {
     headers: { Authorization: `Bearer ${token}` },
     tags: { name: 'available_tables_setup' },
   });
-  const data = expectEnvelope(response, 200, 'available tables');
-
-  if (!Array.isArray(data) || data.length === 0) {
-    fail(
-      'No AVAILABLE table was returned by GET /api/tables. Set TABLE_CODE to an existing table mini-UUID, TABLE_ID to an existing table UUID, or make a table AVAILABLE.',
-    );
-  }
-
-  return data[Math.floor(Math.random() * data.length)].id;
+  const tables = expectEnvelope(response, 200, 'table list');
+  const candidates = tables.filter((table) => table.status !== 'CLOSED' &&
+    (code ? table.tableCode === code :
+      __ENV.TABLE_ID ? table.id === Number(__ENV.TABLE_ID) : table.status === 'AVAILABLE'));
+  if (!candidates.length) fail('No matching table available. Check TABLE_CODE or numeric TABLE_ID.');
+  return candidates[Math.floor(Math.random() * candidates.length)];
 }

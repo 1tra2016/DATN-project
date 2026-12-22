@@ -1,0 +1,47 @@
+@startuml
+skinparam dpi 170
+skinparam backgroundColor white
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam defaultFontSize 15
+skinparam defaultFontColor #132E42
+skinparam ArrowColor #315875
+skinparam BorderColor #315875
+skinparam roundCorner 8
+skinparam activityBackgroundColor #E8F3F5
+skinparam usecaseBackgroundColor #EBF4FC
+skinparam rectangleBackgroundColor #F1F7FB
+skinparam entityBackgroundColor #E8F3F5
+skinparam packageBackgroundColor #F8FAFC
+skinparam componentStyle rectangle
+rectangle "Web khách và web quản trị" as W
+rectangle "Nginx · API gateway" as NG
+rectangle "Identity" as I
+rectangle "Menu" as M
+rectangle "Order & Table" as O
+rectangle "Payment" as P
+database "DB Identity" as DI
+database "DB Menu" as DM
+database "DB Ordering" as DO
+database "DB Payment" as DP
+queue "RabbitMQ" as R
+W --> NG : HTTP / Socket.IO
+NG --> I
+NG --> M
+NG --> O
+NG --> P
+O --> M : Tra cứu món
+O <--> P : HTTP
+M ..> R : Tình trạng món
+P ..> R : Kết quả thu
+R ..> O : Sự kiện
+I -- DI
+M -- DM
+O -- DO
+P -- DP
+legend bottom
+  Nét liền   Gọi trực tiếp hoặc truy cập dữ liệu riêng
+  Nét đứt   Phát và nhận thông điệp
+  Các API được bảo vệ tra cứu hồ sơ tại Identity.
+endlegend
+@enduml

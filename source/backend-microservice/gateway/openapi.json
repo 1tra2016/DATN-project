@@ -749,6 +749,9 @@
           "204": {
             "description": "Category deleted"
           },
+          "400": {
+            "description": "Category still has linked items"
+          },
           "404": {
             "description": "Category not found"
           }
@@ -985,7 +988,7 @@
             "JWT-auth": []
           }
         ],
-        "summary": "Soft-delete a menu item",
+        "summary": "Permanently delete a menu item",
         "tags": [
           "Items (Admin)"
         ]
@@ -1179,7 +1182,7 @@
             "JWT-auth": []
           }
         ],
-        "summary": "Create a new table with auto-generated QR-ready UUID",
+        "summary": "Create a new table with auto-generated public code",
         "tags": [
           "Tables"
         ]
@@ -1228,12 +1231,12 @@
         ]
       }
     },
-    "/api/tables/join/{miniUuid}": {
+    "/api/tables/join/{tableCode}": {
       "get": {
         "operationId": "TableController_join",
         "parameters": [
           {
-            "name": "miniUuid",
+            "name": "tableCode",
             "required": true,
             "in": "path",
             "description": "Public table code",
@@ -1245,7 +1248,7 @@
         ],
         "responses": {
           "302": {
-            "description": "Redirects to the customer app with the internal table UUID"
+            "description": "Redirects to the customer app with the public table code"
           },
           "404": {
             "description": "Table code is invalid or the table is closed"
@@ -1262,12 +1265,12 @@
         ]
       }
     },
-    "/api/tables/{miniUuid}/qr": {
+    "/api/tables/{tableCode}/qr": {
       "get": {
         "operationId": "TableController_getQrCode",
         "parameters": [
           {
-            "name": "miniUuid",
+            "name": "tableCode",
             "required": true,
             "in": "path",
             "description": "Public table code",
@@ -1304,9 +1307,9 @@
             "name": "id",
             "required": true,
             "in": "path",
-            "description": "Table UUID",
+            "description": "Table ID",
             "schema": {
-              "type": "string"
+              "type": "number"
             }
           }
         ],
@@ -1330,7 +1333,7 @@
             "JWT-auth": []
           }
         ],
-        "summary": "Get a single table by UUID",
+        "summary": "Get a single table by ID",
         "tags": [
           "Tables"
         ]
@@ -1342,9 +1345,9 @@
             "name": "id",
             "required": true,
             "in": "path",
-            "description": "Table UUID",
+            "description": "Table ID",
             "schema": {
-              "type": "string"
+              "type": "number"
             }
           }
         ],
@@ -1393,9 +1396,9 @@
             "name": "id",
             "required": true,
             "in": "path",
-            "description": "Table UUID",
+            "description": "Table ID",
             "schema": {
-              "type": "string"
+              "type": "number"
             }
           }
         ],
@@ -1429,9 +1432,9 @@
             "name": "id",
             "required": true,
             "in": "path",
-            "description": "Table UUID",
+            "description": "Table ID",
             "schema": {
-              "type": "string"
+              "type": "number"
             }
           }
         ],
@@ -1489,7 +1492,7 @@
                     "message": "Order placed successfully",
                     "data": {
                       "trackingCode": "a1b2c3d4e5f",
-                      "tableId": "a1b2c3d4-e5f6-7890-abcd-ef1234567890",
+                      "tableCode": "TB23U6A8QK",
                       "status": "NEW",
                       "totalAmount": "60000.00"
                     }
@@ -1556,10 +1559,10 @@
             "name": "tableId",
             "required": false,
             "in": "query",
-            "description": "Filter by table UUID",
+            "description": "Filter by table ID",
             "schema": {
-              "format": "uuid",
-              "type": "string"
+              "minimum": 1,
+              "type": "number"
             }
           },
           {
@@ -1822,15 +1825,15 @@
         ]
       }
     },
-    "/api/customer/tables/{tableId}/orders": {
+    "/api/customer/tables/{tableCode}/orders": {
       "get": {
         "operationId": "CustomerTableOrdersController_findActiveOrders",
         "parameters": [
           {
-            "name": "tableId",
+            "name": "tableCode",
             "required": true,
             "in": "path",
-            "description": "Table UUID",
+            "description": "Public table code",
             "schema": {
               "type": "string"
             }
@@ -1858,9 +1861,9 @@
             "name": "tableId",
             "required": true,
             "in": "path",
-            "description": "Table UUID",
+            "description": "Table ID",
             "schema": {
-              "type": "string"
+              "type": "number"
             }
           }
         ],
@@ -2394,6 +2397,158 @@
           "Reports"
         ]
       }
+    },
+    "/api/tables/code/{tableCode}": {
+      "get": {
+        "operationId": "TableController_byCode",
+        "parameters": [
+          {
+            "name": "tableCode",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "JWT-auth": []
+          }
+        ],
+        "tags": [
+          "Tables"
+        ]
+      }
+    },
+    "/api/payments/staff/pending/{tableId}": {
+      "get": {
+        "operationId": "PaymentsController_pending",
+        "parameters": [
+          {
+            "name": "tableId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "JWT-auth": []
+          }
+        ],
+        "summary": "List unconfirmed online checkouts at this table",
+        "tags": [
+          "Payments"
+        ]
+      }
+    },
+    "/api/payments/staff/checkout/{paymentId}/change-method": {
+      "post": {
+        "operationId": "PaymentsController_changeStaffMethod",
+        "parameters": [
+          {
+            "name": "paymentId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "JWT-auth": []
+          }
+        ],
+        "summary": "Cancel an online checkout or transfer it directly to another online method",
+        "tags": [
+          "Payments"
+        ]
+      }
+    },
+    "/api/payments/customer/checkout/{paymentId}/change-method": {
+      "post": {
+        "operationId": "PaymentsController_changeCustomerMethod",
+        "parameters": [
+          {
+            "name": "paymentId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "cancelToken"
+                ],
+                "properties": {
+                  "cancelToken": {
+                    "type": "string",
+                    "pattern": "^[a-f0-9]{64}$",
+                    "description": "Token from the original customer checkout"
+                  },
+                  "provider": {
+                    "type": "string",
+                    "enum": [
+                      "VNPAY",
+                      "STRIPE"
+                    ],
+                    "description": "Optional destination online method"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Verify and cancel this browser’s pending checkout before switching methods",
+        "tags": [
+          "Payments"
+        ]
+      }
     }
   },
   "info": {
@@ -2831,15 +2986,14 @@
         "type": "object",
         "properties": {
           "id": {
-            "type": "string",
-            "description": "UUID of the table (used by frontend to generate QR)",
-            "example": "a1b2c3d4-..."
+            "type": "number",
+            "description": "Internal table ID",
+            "example": 1
           },
-          "miniUuid": {
-            "type": "object",
+          "tableCode": {
+            "type": "string",
             "description": "Public table code used to join by QR or manual entry",
-            "example": "TB23U6A8QK",
-            "nullable": true
+            "example": "TB23U6A8QK"
           },
           "name": {
             "type": "string",
@@ -2864,6 +3018,7 @@
         },
         "required": [
           "id",
+          "tableCode",
           "name",
           "capacity",
           "status"
@@ -2923,11 +3078,11 @@
       "CreateOrderDto": {
         "type": "object",
         "properties": {
-          "tableId": {
+          "tableCode": {
             "type": "string",
-            "format": "uuid",
-            "example": "a1b2c3d4-e5f6-7890-abcd-ef1234567890",
-            "description": "Table UUID from the public table list or QR code"
+            "pattern": "^TB[23456789A-HJ-NP-Z]{8}$",
+            "example": "TB23U6A8QK",
+            "description": "Public table code"
           },
           "items": {
             "minItems": 1,
@@ -2939,7 +3094,7 @@
           }
         },
         "required": [
-          "tableId",
+          "tableCode",
           "items"
         ]
       },
@@ -3032,10 +3187,10 @@
         "type": "object",
         "properties": {
           "tableId": {
-            "type": "string",
-            "format": "uuid",
+            "type": "number",
+            "minimum": 1,
             "example": "a1b2c3d4-e5f6-7890-abcd-ef1234567890",
-            "description": "Table UUID"
+            "description": "Table ID"
           },
           "orderIds": {
             "minItems": 1,
@@ -3070,9 +3225,9 @@
         "type": "object",
         "properties": {
           "tableId": {
-            "type": "string",
-            "format": "uuid",
-            "description": "UUID of the customer table"
+            "type": "number",
+            "minimum": 1,
+            "description": "Internal table ID"
           },
           "orderIds": {
             "uniqueItems": true,
@@ -3101,10 +3256,10 @@
       "CreateCustomerPaymentDto": {
         "type": "object",
         "properties": {
-          "tableId": {
+          "tableCode": {
             "type": "string",
-            "format": "uuid",
-            "description": "UUID of the customer table"
+            "pattern": "^TB[23456789A-HJ-NP-Z]{8}$",
+            "description": "Public table code"
           },
           "trackingCodes": {
             "uniqueItems": true,
@@ -3131,7 +3286,7 @@
           }
         },
         "required": [
-          "tableId",
+          "tableCode",
           "trackingCodes",
           "provider"
         ]

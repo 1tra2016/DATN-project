@@ -12,11 +12,11 @@ import { Table } from './table.entity';
 import { TableStatus } from '@common/enums.js';
 import { ErrorCode } from '@common/error-codes.js';
 
-const MINI_UUID_ALPHABET = '23456789ABCDEFGHJKLMNPQRSTUVWXYZ';
-const createMiniUuid = () =>
+const TABLE_CODE_ALPHABET = '23456789ABCDEFGHJKLMNPQRSTUVWXYZ';
+const createTableCode = () =>
   Array.from(
     { length: 8 },
-    () => MINI_UUID_ALPHABET[randomInt(MINI_UUID_ALPHABET.length)],
+    () => TABLE_CODE_ALPHABET[randomInt(TABLE_CODE_ALPHABET.length)],
   ).join('');
 
 @Injectable()
@@ -47,7 +47,7 @@ export class TableService {
     table.name = dto.name;
     table.capacity = dto.capacity;
     table.status = dto.status ?? TableStatus.AVAILABLE;
-    return this.ensureMiniUuid(table);
+    return this.ensureTableCode(table);
   }
 
   async findAll(status?: TableStatus): Promise<Table[]> {
@@ -56,25 +56,31 @@ export class TableService {
       where: status ? { status } : {},
       order: { createdAt: 'DESC' },
     });
-    return Promise.all(tables.map((table) => this.ensureMiniUuid(table)));
+    return tables;
   }
 
-  async getJoinRedirectUrl(miniUuid: string): Promise<string> {
-    const table = await this.tableRepository.findByMiniUuid(miniUuid.toUpperCase());
-    if (!table || table.status === TableStatus.CLOSED) {
+  async findByTableCode(tableCode: string): Promise<Table> {
+    const table = await this.tableRepository.findByTableCode(tableCode.toUpperCase());
+    if (!table) {
       throw new NotFoundException({
         message: 'Table not found or is not available',
         errorCode: ErrorCode.TABLE_NOT_FOUND,
       });
     }
 
+    return table;
+  }
+
+  async getJoinRedirectUrl(tableCode: string): Promise<string> {
+    const table = await this.findByTableCode(tableCode);
+    if (table.status === TableStatus.CLOSED) throw new NotFoundException('Table not found or is not available');
     const customerAppUrl = this.getConfiguredUrl('customerAppUrl');
-    customerAppUrl.searchParams.set('tableId', table.id);
+    customerAppUrl.searchParams.set('tableCode', table.tableCode);
     return customerAppUrl.toString();
   }
 
-  async generateQrPng(miniUuid: string): Promise<Buffer> {
-    const table = await this.tableRepository.findByMiniUuid(miniUuid.toUpperCase());
+  async generateQrPng(tableCode: string): Promise<Buffer> {
+    const table = await this.tableRepository.findByTableCode(tableCode.toUpperCase());
     if (!table) {
       throw new NotFoundException({
         message: 'Table not found',
@@ -87,7 +93,7 @@ export class TableService {
       ? apiBaseUrl.toString()
       : `${apiBaseUrl.toString()}/`;
     const joinUrl = new URL(
-      `tables/join/${encodeURIComponent(table.miniUuid ?? miniUuid.toUpperCase())}`,
+      `tables/join/${encodeURIComponent(table.tableCode)}`,
       basePath,
     );
     return QRCode.toBuffer(joinUrl.toString(), {
@@ -96,7 +102,7 @@ export class TableService {
     });
   }
 
-  async findById(id: string): Promise<Table> {
+  async findById(id: number): Promise<Table> {
     const table = await this.tableRepository.findById(id);
     if (!table) {
       throw new NotFoundException({
@@ -107,7 +113,7 @@ export class TableService {
     return table;
   }
 
-  async update(id: string, dto: UpdateTableDto): Promise<Table> {
+  async update(id: number, dto: UpdateTableDto): Promise<Table> {
     const table = await this.findById(id);
     // If name is being changed, check for conflicts
     if (dto.name !== undefined && dto.name !== table.name) {
@@ -140,7 +146,7 @@ export class TableService {
     return this.tableRepository.save(table);
   }
 
-  async remove(id: string): Promise<void> {
+  async remove(id: number): Promise<void> {
     // Verify the table exists first
     await this.findById(id);
 
@@ -155,7 +161,7 @@ export class TableService {
     await this.tableRepository.delete(id);
   }
 
-  async toggleStatus(id: string): Promise<Table> {
+  async toggleStatus(id: number): Promise<Table> {
     const table = await this.findById(id);
 
     if (table.status === TableStatus.OCCUPIED) {
@@ -177,31 +183,30 @@ export class TableService {
     return savedTable;
   }
 
-  private async ensureMiniUuid(table: Table): Promise<Table> {
-    if (table.miniUuid) return table;
+  private async ensureTableCode(table: Table): Promise<Table> {
+    if (table.tableCode) return table;
 
     for (let attempt = 0; attempt < 5; attempt += 1) {
-      const miniUuid = `TB${createMiniUuid()}`;
-      const existing = await this.tableRepository.findByMiniUuid(miniUuid);
+      const tableCode = `TB${createTableCode()}`;
+      const existing = await this.tableRepository.findByTableCode(tableCode);
       if (existing) continue;
 
-      table.miniUuid = miniUuid;
+      table.tableCode = tableCode;
       try {
         return await this.tableRepository.save(table);
       } catch (error) {
-        table.miniUuid = null;
-        if (!this.isMiniUuidConflict(error)) throw error;
+        if (!this.isTableCodeConflict(error)) throw error;
       }
     }
 
     throw new ConflictException('Could not generate a unique table code');
   }
 
-  private isMiniUuidConflict(error: unknown): boolean {
+  private isTableCodeConflict(error: unknown): boolean {
     return (
       error instanceof QueryFailedError &&
       error.driverError?.code === '23505' &&
-      error.driverError?.constraint === 'UQ_tables_mini_uuid'
+      error.driverError?.constraint === 'UQ_tables_table_code'
     );
   }
 

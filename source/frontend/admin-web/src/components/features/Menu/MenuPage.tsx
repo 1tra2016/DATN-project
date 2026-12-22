@@ -56,7 +56,7 @@ export function MenuPage() {
         open={!!m.delTarget}
         onOpenChange={v => { if (!v) m.setDel(null); }}
         title="Xóa món ăn"
-        description={<>Bạn có chắc muốn xóa <strong>{m.delTarget?.name}</strong>?</>}
+        description={<>Bạn có chắc muốn xóa vĩnh viễn <strong>{m.delTarget?.name}</strong>? Nếu món chỉ tạm hết, hãy chuyển sang trạng thái hết món.</>}
         confirmText="Xóa"
         variant="destructive"
         loading={m.delLoading}

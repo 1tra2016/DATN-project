@@ -18,14 +18,14 @@ const errors = defineActionErrors(
 
 export default defineAction({
   description:
-    "List unpaid active orders and item details for an occupied customer table by table UUID.",
+    "List unpaid active orders and item details for an occupied customer table by table code.",
   schema: listActiveTableOrdersSchema,
   outputSchema: z.array(customerActiveOrderSchema),
   errors,
   http: { method: "GET" },
-  run: async ({ tableId }) => {
+  run: async ({ tableCode }) => {
     try {
-      return await listActiveTableOrders(tableId);
+      return await listActiveTableOrders(tableCode);
     } catch (error) {
       if (error instanceof CustomerApiError) {
         errors.noWrite(error.message, error.errorCode, {

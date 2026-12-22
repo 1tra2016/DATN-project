@@ -51,7 +51,7 @@ export const menuItemSchema = z.object({
 });
 
 export const customerTableDtoSchema = z.object({
-  id: z.string().uuid(),
+  tableCode: z.string().regex(/^TB[23456789A-HJ-NP-Z]{8}$/),
   name: z.string().min(1),
   capacity: z.number().int().positive(),
   status: z.enum(["AVAILABLE", "CLOSED", "OCCUPIED"]),
@@ -92,6 +92,7 @@ export const customerPaymentMethodsEnvelopeSchema = customerApiEnvelope(
 );
 
 export const customerPaymentDtoSchema = z.object({
+  cancelToken: z.string().regex(/^[a-f0-9]{64}$/),
   provider: z.string().min(1),
   reference: z.string().uuid(),
   amount: moneySchema,
@@ -100,7 +101,7 @@ export const customerPaymentDtoSchema = z.object({
 });
 
 export const createCustomerPaymentSchema = z.object({
-  tableId: z.string().uuid(),
+  tableCode: z.string().regex(/^TB[23456789A-HJ-NP-Z]{8}$/),
   trackingCodes: z.array(z.string().min(1).max(32)).min(1).max(20),
   provider: z.string().min(1),
 });
@@ -117,7 +118,7 @@ export const customerPaymentReturnDtoSchema = z.object({
   message: z.string().optional(),
   data: z
     .object({
-      tableId: z.string().uuid().optional(),
+      tableCode: z.string().regex(/^TB[23456789A-HJ-NP-Z]{8}$/).optional(),
       orderCount: z.number().int().nonnegative().optional(),
       amount: moneySchema,
     })
@@ -135,14 +136,14 @@ export const customerStripeReturnEnvelopeSchema = customerApiEnvelope(
 );
 
 export const listActiveTableOrdersSchema = z.object({
-  tableId: z.string().uuid().describe("UUID of the occupied table."),
+  tableCode: z.string().regex(/^TB[23456789A-HJ-NP-Z]{8}$/).describe("Public code of the occupied table."),
 });
 export const getCustomerTableSchema = z.object({
-  tableId: z.string().uuid().describe("UUID of the table returned by the join link."),
+  tableCode: z.string().regex(/^TB[23456789A-HJ-NP-Z]{8}$/).describe("Public code of the table returned by the join link."),
 });
 
 export const createOrderRequestSchema = z.object({
-  tableId: z.string().uuid(),
+  tableCode: z.string().regex(/^TB[23456789A-HJ-NP-Z]{8}$/),
   items: z
     .array(
       z.object({
@@ -159,7 +160,7 @@ export const createOrderEnvelopeSchema = customerApiEnvelope(
   z.object({
     trackingCode: z.string().min(1),
     createdAt: z.string().optional(),
-    tableId: z.string().uuid(),
+    tableCode: z.string().regex(/^TB[23456789A-HJ-NP-Z]{8}$/),
     status: z.string().min(1),
     totalAmount: moneySchema,
   }),
@@ -168,7 +169,7 @@ export const createOrderEnvelopeSchema = customerApiEnvelope(
 export const createOrderResultSchema = z.object({
   trackingCode: z.string().min(1),
   createdAt: z.string().optional(),
-  tableId: z.string().uuid(),
+  tableCode: z.string().regex(/^TB[23456789A-HJ-NP-Z]{8}$/),
   status: z.string().min(1),
   totalAmount: z.number().finite().nonnegative(),
 });

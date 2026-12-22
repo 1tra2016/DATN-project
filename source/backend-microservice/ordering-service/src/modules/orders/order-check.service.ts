@@ -15,7 +15,7 @@ export class OrderCheckService implements IOrderCheckService {
     private readonly orderRepository: IOrderRepository,
   ) {}
 
-  async hasActiveOrders(tableId: string): Promise<boolean> {
+  async hasActiveOrders(tableId: number): Promise<boolean> {
     const count = await this.orderRepository.countActiveOrdersByTableId(tableId);
     return count > 0;
   }

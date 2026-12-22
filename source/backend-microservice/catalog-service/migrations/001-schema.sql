@@ -43,5 +43,5 @@ ALTER TABLE ONLY public.items
 ALTER TABLE ONLY public.categories
     ADD CONSTRAINT "UQ_8b0be371d28245da6e4f4b61878" UNIQUE (name);
 ALTER TABLE ONLY public.items
-    ADD CONSTRAINT "FK_0c4aa809ddf5b0c6ca45d8a8e80" FOREIGN KEY (category_id) REFERENCES public.categories(id) ON DELETE SET NULL;
+    ADD CONSTRAINT "FK_0c4aa809ddf5b0c6ca45d8a8e80" FOREIGN KEY (category_id) REFERENCES public.categories(id) ON DELETE RESTRICT;
 COMMIT;

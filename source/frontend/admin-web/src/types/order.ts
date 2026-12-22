@@ -21,7 +21,7 @@ export interface OrderCancellationDetails {
 
 export interface Order {
   id: number;
-  tableId: string;
+  tableId: number;
   tableName: string;
   status: OrderStatus;
   items: OrderItem[];

@@ -33,12 +33,12 @@ function getOrdersNamespaceUrl(): string {
 
 export function useOrderRealtime({
   enabled,
-  tableId,
+  tableCode,
   trackingCodes,
   onStatusChanged,
 }: {
   enabled: boolean;
-  tableId: string;
+  tableCode: string;
   trackingCodes: string[];
   onStatusChanged: (event: OrderStatusEvent) => void;
 }): OrderRealtimeStatus {
@@ -53,7 +53,7 @@ export function useOrderRealtime({
   onStatusChangedRef.current = onStatusChanged;
 
   useEffect(() => {
-    if (!enabled || !tableId) {
+    if (!enabled || !tableCode) {
       setStatus("disconnected");
       return;
     }
@@ -126,7 +126,7 @@ export function useOrderRealtime({
       if (socketRef.current === socket) socketRef.current = null;
       joinedTrackingCodes.current.clear();
     };
-  }, [enabled, tableId]);
+  }, [enabled, tableCode]);
 
   useEffect(() => {
     const socket = socketRef.current;

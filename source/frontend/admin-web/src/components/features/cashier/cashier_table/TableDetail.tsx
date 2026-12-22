@@ -43,16 +43,16 @@ export function TableDetail({
   selected: Row | null;
   paymentBlock: (id: number) => string | null;
   onPayTable: (
-    tableId: string,
+    tableId: number,
     paymentMethod: "CASH",
   ) => Promise<void>;
   onPayOrders: (
-    tableId: string,
+    tableId: number,
     orderIds: number[],
     paymentMethod: "CASH",
   ) => Promise<void>;
   onOnlinePayment: (
-    tableId: string,
+    tableId: number,
     orderIds: number[],
     provider: Exclude<CashierPaymentOption, "CASH">,
   ) => Promise<string>;

@@ -1,6 +1,6 @@
 import { ApiPropertyOptional } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
-import { IsEnum, IsInt, IsOptional, IsString, IsUUID, Max, Min } from 'class-validator';
+import { IsEnum, IsInt, IsOptional, IsString, Max, Min } from 'class-validator';
 import { OrderStatus } from '@common/enums.js';
 
 export class QueryOrdersDto {
@@ -24,10 +24,12 @@ export class QueryOrdersDto {
   @IsEnum(OrderStatus)
   status?: OrderStatus;
 
-  @ApiPropertyOptional({ description: 'Filter by table UUID' })
+  @ApiPropertyOptional({ description: 'Filter by table ID' })
   @IsOptional()
-  @IsUUID()
-  tableId?: string;
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  tableId?: number;
 
   @ApiPropertyOptional({ description: 'Search by order code/ID' })
   @IsOptional()

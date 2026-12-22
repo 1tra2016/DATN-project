@@ -19,6 +19,7 @@ async function replay(settings, expectedId) {
       returned = true;
     });
     ch.publish(exchange, routingKey, msg.content, {
+      headers: Object.fromEntries(['traceparent','tracestate'].filter(k=>typeof msg.properties.headers?.[k]==='string').map(k=>[k,msg.properties.headers[k]])),
       messageId: event.eventId,
       type: event.eventType,
       persistent: true,

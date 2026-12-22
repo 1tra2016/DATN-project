@@ -20,7 +20,7 @@ export class OrderRepository extends BaseRepository<Order> implements IOrderRepo
   async findByTrackingCode(trackingCode: string): Promise<Order | null> {
     return this.orderRepo.findOne({
       where: { trackingCode },
-      relations: { orderItems: true },
+      relations: { orderItems: true, table: true },
     });
   }
 
@@ -90,7 +90,7 @@ export class OrderRepository extends BaseRepository<Order> implements IOrderRepo
   }
 
 
-  async findActiveOrdersByTableId(tableId: string): Promise<Order[]> {
+  async findActiveOrdersByTableId(tableId: number): Promise<Order[]> {
     return this.orderRepo.find({
       where: {
         tableId,
@@ -99,7 +99,7 @@ export class OrderRepository extends BaseRepository<Order> implements IOrderRepo
     });
   }
 
-  async findActiveOrdersWithItemsByTableId(tableId: string): Promise<Order[]> {
+  async findActiveOrdersWithItemsByTableId(tableId: number): Promise<Order[]> {
     return this.orderRepo.find({
       where: {
         tableId,
@@ -110,7 +110,7 @@ export class OrderRepository extends BaseRepository<Order> implements IOrderRepo
     });
   }
 
-  async countActiveOrdersByTableId(tableId: string): Promise<number> {
+  async countActiveOrdersByTableId(tableId: number): Promise<number> {
     return this.orderRepo.count({
       where: {
         tableId,

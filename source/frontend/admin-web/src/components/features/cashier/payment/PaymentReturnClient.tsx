@@ -27,10 +27,7 @@ const CASHIER_URL = "/cashier?tab=orders";
 export function PaymentReturnClient({ token }: Props) {
   const searchParams = useSearchParams();
   const transactionReference = searchParams.get("vnp_TxnRef");
-  const orderId =
-    transactionReference && /^\d+$/.test(transactionReference)
-      ? transactionReference
-      : null;
+  const orderId = transactionReference?.match(/^(\d+)(?:-[0-9a-f]{8}-[0-9a-f-]{27})?$/i)?.[1] ?? null;
   const stripeSessionId = searchParams.get("session_id");
   const stripePaymentId = searchParams.get("paymentId");
   const paymentReturn = searchParams.get("paymentReturn");

@@ -1,8 +1,8 @@
 export type TableStatus = 'AVAILABLE' | 'CLOSED' | 'OCCUPIED';
 
 export interface Table {
-  id: string;
-  miniUuid: string;
+  id: number;
+  tableCode: string;
   name: string;
   capacity: number;
   status: TableStatus;

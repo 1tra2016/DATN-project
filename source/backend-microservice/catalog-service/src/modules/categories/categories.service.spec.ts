@@ -1,8 +1,9 @@
+import { QueryFailedError } from 'typeorm';
 import { Test, TestingModule } from '@nestjs/testing';
 import { CategoriesService, CATEGORY_REPOSITORY_TOKEN } from './categories.service.js';
 import { ITEM_REPOSITORY_TOKEN } from '@common/constants.js';
 import { Category } from './entities/category.entity.js';
-import { ConflictException, NotFoundException, BadRequestException } from '@nestjs/common';
+import { ConflictException, NotFoundException } from '@nestjs/common';
 import type { ICategoryRepository } from './repositories/category.repository.interface.js';
 import type { IItemRepository } from '@modules/items/repositories/item.repo.interface.js';
 
@@ -21,7 +22,6 @@ describe('CategoriesService', () => {
       findWithOptions: jest.fn(),
       saveMany: jest.fn(),
       exists: jest.fn(),
-      softDelete: jest.fn(),
     };
 
     itemRepoMock = {
@@ -34,7 +34,6 @@ describe('CategoriesService', () => {
       save: jest.fn(),
       saveMany: jest.fn(),
       delete: jest.fn(),
-      softDelete: jest.fn(),
       exists: jest.fn(),
     };
 
@@ -165,62 +164,50 @@ describe('CategoriesService', () => {
   });
 
   describe('delete', () => {
-    it('should delete category when no items are linked to it', async () => {
-      // Arrange
-      const existing = Object.assign(new Category(), { id: 1, name: 'Coffee' });
-      categoryRepoMock.findById.mockResolvedValue(existing);
+    beforeEach(() => {
+      categoryRepoMock.findById.mockResolvedValue(Object.assign(new Category(), { id: 1 }));
       itemRepoMock.findWithOptions.mockResolvedValue([]);
-      categoryRepoMock.delete.mockResolvedValue(undefined);
+    });
 
-      // Act
+    it('deletes a category with no linked items', async () => {
       await service.delete(1);
-
-      // Assert
-      expect(categoryRepoMock.findById).toHaveBeenCalledWith(1);
       expect(itemRepoMock.findWithOptions).toHaveBeenCalledWith({
-        where: { category: { id: 1 } },
-        withDeleted: true,
+        select: { id: true }, where: { categoryId: 1 }, take: 1,
       });
       expect(categoryRepoMock.delete).toHaveBeenCalledWith(1);
     });
 
-    it('should throw BadRequestException when active items are linked to category', async () => {
-      // Arrange
-      const existing = Object.assign(new Category(), { id: 1, name: 'Coffee' });
-      categoryRepoMock.findById.mockResolvedValue(existing);
-      itemRepoMock.findWithOptions.mockResolvedValue([{ id: 10, name: 'Latte', deletedAt: null } as any]);
-
-      // Act & Assert
-      await expect(service.delete(1)).rejects.toThrow(BadRequestException);
-      expect(itemRepoMock.findWithOptions).toHaveBeenCalledWith({
-        where: { category: { id: 1 } },
-        withDeleted: true,
+    it.each([true, false])('rejects a linked item with isRemain=%s without detaching it', async isRemain => {
+      const item = { id: 10, categoryId: 1, isRemain };
+      itemRepoMock.findWithOptions.mockResolvedValue([item as any]);
+      await expect(service.delete(1)).rejects.toMatchObject({
+        status: 400, response: { errorCode: 'CATEGORY_HAS_ITEMS' },
       });
+      expect(item.categoryId).toBe(1);
+      expect(itemRepoMock.saveMany).not.toHaveBeenCalled();
       expect(categoryRepoMock.delete).not.toHaveBeenCalled();
     });
 
-    it('should set categoryId to null for soft-deleted items and delete category', async () => {
-      // Arrange
-      const existing = Object.assign(new Category(), { id: 1, name: 'Coffee' });
-      categoryRepoMock.findById.mockResolvedValue(existing);
-      
-      const softDeletedItem = { id: 10, name: 'Old Latte', categoryId: 1, deletedAt: new Date() } as any;
-      itemRepoMock.findWithOptions.mockResolvedValue([softDeletedItem]);
-      itemRepoMock.saveMany.mockResolvedValue([softDeletedItem]);
-      categoryRepoMock.delete.mockResolvedValue(undefined);
-
-      // Act
-      await service.delete(1);
-
-      // Assert
-      expect(categoryRepoMock.findById).toHaveBeenCalledWith(1);
-      expect(itemRepoMock.findWithOptions).toHaveBeenCalledWith({
-        where: { category: { id: 1 } },
-        withDeleted: true,
+    it.each(['23001', '23503'])('maps a concurrent category reference violation (%s)', async code => {
+      const driverError = Object.assign(new Error(), {
+        code, constraint: 'FK_0c4aa809ddf5b0c6ca45d8a8e80',
       });
-      expect(softDeletedItem.categoryId).toBeNull();
-      expect(itemRepoMock.saveMany).toHaveBeenCalledWith([softDeletedItem]);
-      expect(categoryRepoMock.delete).toHaveBeenCalledWith(1);
+      categoryRepoMock.delete.mockRejectedValue(new QueryFailedError('DELETE', [], driverError));
+      await expect(service.delete(1)).rejects.toMatchObject({
+        status: 400, response: { errorCode: 'CATEGORY_HAS_ITEMS' },
+      });
+    });
+
+    it('propagates unrelated database errors', async () => {
+      const error = new QueryFailedError('DELETE', [], new Error('connection lost'));
+      categoryRepoMock.delete.mockRejectedValue(error);
+      await expect(service.delete(1)).rejects.toBe(error);
+    });
+
+    it('returns not found for a missing category', async () => {
+      categoryRepoMock.findById.mockResolvedValue(null);
+      await expect(service.delete(1)).rejects.toThrow(NotFoundException);
+      expect(categoryRepoMock.delete).not.toHaveBeenCalled();
     });
   });
 });

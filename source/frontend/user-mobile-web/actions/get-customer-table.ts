@@ -6,7 +6,7 @@ import {
 } from "../server/lib/customer-api.dto.js";
 import {
   CustomerApiError,
-  getCustomerTableById,
+  getCustomerTableByCode,
 } from "../server/lib/customer-api.js";
 
 const errors = defineActionErrors(
@@ -17,14 +17,14 @@ const errors = defineActionErrors(
 
 export default defineAction({
   description:
-    "Get a table by its internal UUID after the backend validates a QR or table-code join.",
+    "Get a table by its public code after the backend validates a QR or table-code join.",
   schema: getCustomerTableSchema,
   outputSchema: customerTableDtoSchema,
   errors,
   http: { method: "GET" },
-  run: async ({ tableId }) => {
+  run: async ({ tableCode }) => {
     try {
-      return await getCustomerTableById(tableId);
+      return await getCustomerTableByCode(tableCode);
     } catch (error) {
       if (error instanceof CustomerApiError) {
         errors.noWrite(error.message, error.errorCode, {

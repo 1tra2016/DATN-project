@@ -6,7 +6,7 @@ export interface OrderQueryOptions {
   page: number;
   limit: number;
   status?: OrderStatus;
-  tableId?: string;
+  tableId?: number;
   search?: string;
   dateFilter?: 'all' | 'today' | 'week' | 'month';
 }
@@ -20,11 +20,11 @@ export interface IOrderRepository extends IBaseRepository<Order> {
   findPaginated(options: OrderQueryOptions): Promise<[Order[], number]>;
 
   /** Fetch all active (unpaid, not cancelled) orders for a specific table. */
-  findActiveOrdersByTableId(tableId: string): Promise<Order[]>;
+  findActiveOrdersByTableId(tableId: number): Promise<Order[]>;
 
   /** Fetch active customer-facing orders with their menu item details. */
-  findActiveOrdersWithItemsByTableId(tableId: string): Promise<Order[]>;
+  findActiveOrdersWithItemsByTableId(tableId: number): Promise<Order[]>;
 
   /** Count active orders for a table (status NOT IN PAID, CANCEL). */
-  countActiveOrdersByTableId(tableId: string): Promise<number>;
+  countActiveOrdersByTableId(tableId: number): Promise<number>;
 }

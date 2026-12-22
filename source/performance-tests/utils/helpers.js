@@ -33,7 +33,7 @@ export function createRandomOrder(context) {
   const response = http.post(
     `${API_URL}/orders`,
     JSON.stringify({
-      tableId: context.tableId,
+      tableCode: context.tableCode,
       items: [{ itemId: Number(item.id), quantity }],
     }),
     jsonParams(null, 'create_order'),

@@ -11,7 +11,6 @@ export interface Item {
   category: import('./category').Category;
   createdAt: string;
   updatedAt: string;
-  deletedAt: string | null;
 }
 
 export interface ItemsPage {

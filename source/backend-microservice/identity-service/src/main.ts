@@ -1,5 +1,6 @@
 // Must be first: pins the process timezone to UTC before any DB/date usage.
 import './set-timezone.js';
+import { tracing } from './tracing.js';
 import { NestFactory } from '@nestjs/core';
 import { ValidationPipe } from '@nestjs/common';
 import { SwaggerModule, DocumentBuilder } from '@nestjs/swagger';
@@ -61,6 +62,11 @@ import { join } from 'path';
   if (process.env.EXPORT_OPENAPI === 'true')
     writeFileSync(join(process.cwd(), 'identity-openapi.json'), JSON.stringify(document, null, 2), 'utf-8');
 
+  if (tracing) {
+    const shutdown = () => void tracing?.shutdown().catch(() => undefined);
+    process.once('SIGTERM', shutdown);
+    process.once('SIGINT', shutdown);
+  }
   app.enableShutdownHooks();
 
   // Serve Swagger UI documentation at /api/docs

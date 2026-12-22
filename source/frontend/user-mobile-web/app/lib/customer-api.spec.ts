@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { createCustomerOrder, listActiveTableOrders } from "./customer-api";
+import { createCustomerOrder, listActiveTableOrders, releaseCheckout } from "./customer-api";
 
 afterEach(() => {
   vi.unstubAllEnvs();
@@ -8,6 +8,19 @@ afterEach(() => {
 });
 
 describe("customer API client", () => {
+  it("requires release confirmation and sends the cancellation token only in the body", async () => {
+    vi.stubEnv("VITE_API_BASE_URL", "https://api.example.test/api");
+    const request = vi.fn<typeof fetch>()
+      .mockResolvedValueOnce(Response.json({ success: true, data: { released: false } }))
+      .mockResolvedValueOnce(Response.json({ success: true, data: { released: true } }));
+    vi.stubGlobal("fetch", request);
+    const token = "a".repeat(64);
+    await expect(releaseCheckout("ref", token)).rejects.toThrow();
+    await releaseCheckout("ref", token);
+    expect(String(request.mock.calls[1]?.[0])).toBe("https://api.example.test/api/payments/customer/checkout/ref/change-method");
+    expect(request.mock.calls[1]?.[1]?.body).toBe(JSON.stringify({ cancelToken: token }));
+  });
+
   it("preserves the creation time when reopening table orders", async () => {
     vi.stubEnv("VITE_API_BASE_URL", "https://api.example.test/api");
     const createdAt = "2026-12-07T14:51:01.992Z";
@@ -16,7 +29,7 @@ describe("customer API client", () => {
       message: "Success",
       data: [{ trackingCode: "ODZ98576DZ", createdAt, status: "SERVED", totalAmount: "30000.00", orderItems: [] }],
     })));
-    const [order] = await listActiveTableOrders("123e4567-e89b-12d3-a456-426614174000");
+    const [order] = await listActiveTableOrders("TB23U6A8QK");
     expect(order?.createdAt).toBe(createdAt);
   });
 
@@ -30,7 +43,7 @@ describe("customer API client", () => {
           data: {
             trackingCode: "track-123",
             createdAt: "2026-12-07T14:51:01.992Z",
-            tableId: "123e4567-e89b-12d3-a456-426614174000",
+            tableCode: "TB23U6A8QK",
             status: "NEW",
             totalAmount: "120000.00",
           },
@@ -41,14 +54,14 @@ describe("customer API client", () => {
     vi.stubGlobal("fetch", fetchMock);
 
     const result = await createCustomerOrder({
-      tableId: "123e4567-e89b-12d3-a456-426614174000",
+      tableCode: "TB23U6A8QK",
       items: [{ itemId: 1, quantity: 2 }],
     });
 
     expect(result).toEqual({
       trackingCode: "track-123",
       createdAt: "2026-12-07T14:51:01.992Z",
-      tableId: "123e4567-e89b-12d3-a456-426614174000",
+      tableCode: "TB23U6A8QK",
       status: "NEW",
       totalAmount: 120000,
     });
@@ -61,7 +74,7 @@ describe("customer API client", () => {
     expect(request?.credentials).toBe("omit");
     expect(new Headers(request?.headers).has("Authorization")).toBe(false);
     expect(JSON.parse(String(request?.body))).toEqual({
-      tableId: "123e4567-e89b-12d3-a456-426614174000",
+      tableCode: "TB23U6A8QK",
       items: [{ itemId: 1, quantity: 2 }],
     });
   });

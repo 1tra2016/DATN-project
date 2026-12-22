@@ -21,12 +21,9 @@ import {
   OrderStatus,
   OrderCancellationStatus,
   PaymentMethod,
-  PaymentProvider,
-  PaymentStatus,
   TableStatus,
 } from '@common/enums.js';
 import { Order } from './entities/order.entity.js';
-import { PaymentTransaction } from './entities/payment-transaction.entity.js';
 import { OrderCancellation } from './entities/order-cancellation.entity.js';
 import { OrderCancellationDecision } from './dtos/decide-order-cancellation.dto.js';
 import { Table } from '@modules/tables/table.entity.js';
@@ -34,10 +31,6 @@ import { TableService } from '@modules/tables/table.service.js';
 import { CatalogClient } from './catalog.client.js';
 import type { IOrderRepository } from './repositories/order.repository.interface.js';
 import type { IRealtimeService } from '@modules/realtime/realtime.service.interface.js';
-import { VnpayService } from 'nestjs-vnpay';
-import { ConfigService } from '@nestjs/config';
-import { StripePaymentService } from './stripe-payment.service.js';
-import type Stripe from 'stripe';
 
 // ────────────────────────────────────────────────────────────
 //  Test Helpers: create mock objects
@@ -46,7 +39,8 @@ import type Stripe from 'stripe';
 /** Creates a mock Table entity. */
 function makeTable(overrides: Partial<Table> = {}): Table {
   const t = new Table();
-  t.id = 'table-uuid-1';
+  t.id = 1;
+  t.tableCode = 'TB23U6A8QK';
   t.name = 'Bàn 01';
   t.capacity = 4;
   t.status = TableStatus.AVAILABLE;
@@ -60,7 +54,6 @@ function makeItem(overrides: Record<string, unknown> = {}) {
     name: 'Black Coffee',
     price: 30000,
     isRemain: true,
-    deletedAt: null,
     ...overrides,
   };
 }
@@ -69,7 +62,7 @@ function makeItem(overrides: Record<string, unknown> = {}) {
 function makeOrder(overrides: Partial<Order> = {}): Order {
   const o = new Order();
   o.id = 1;
-  o.tableId = 'table-uuid-1';
+  o.tableId = 1;
   o.trackingCode = 'tracking-uuid-1';
   o.status = OrderStatus.NEW;
   o.totalAmount = 60000;
@@ -92,9 +85,6 @@ describe('OrdersService', () => {
   let realtimeService: jest.Mocked<IRealtimeService>;
   let dataSource: jest.Mocked<DataSource>;
   let mockManager: jest.Mocked<EntityManager>;
-  let vnpayService: jest.Mocked<VnpayService>;
-  let configService: jest.Mocked<ConfigService>;
-  let stripePaymentService: jest.Mocked<StripePaymentService>;
   let orderCancellationRepository: jest.Mocked<Repository<OrderCancellation>>;
 
   beforeEach(async () => {
@@ -110,6 +100,7 @@ describe('OrdersService', () => {
 
     // Create mock EntityManager used inside transaction callbacks
     mockManager = {
+ query:jest.fn().mockResolvedValue([]),
       save: jest.fn().mockImplementation((_entity, data) => Promise.resolve(data)),
       findOne: jest.fn(),
       find: jest.fn(),
@@ -138,7 +129,7 @@ describe('OrdersService', () => {
     };
 
     tableService = {
-      findById: jest.fn(),
+      findByTableCode: jest.fn(),
       create: jest.fn(),
       findAll: jest.fn(),
       update: jest.fn(),
@@ -161,25 +152,6 @@ describe('OrdersService', () => {
       getRepository: jest.fn(),
     } as unknown as jest.Mocked<DataSource>;
 
-    vnpayService = {
-      getBankList: jest.fn(),
-      buildPaymentUrl: jest.fn(),
-      verifyIpnCall: jest.fn().mockResolvedValue({ isVerified: true }),
-      verifyReturnUrl: jest.fn().mockResolvedValue({ isVerified: true }),
-    } as unknown as jest.Mocked<VnpayService>;
-
-    configService = {
-      getOrThrow: jest.fn(),
-    } as unknown as jest.Mocked<ConfigService>;
-
-    stripePaymentService = {
-      isConfigured: jest.fn().mockReturnValue(false),
-      assertConfigured: jest.fn(),
-      createCheckoutSession: jest.fn(),
-      retrieveCheckoutSession: jest.fn(),
-      constructWebhookEvent: jest.fn(),
-    } as unknown as jest.Mocked<StripePaymentService>;
-
     orderCancellationRepository = {
       find: jest.fn().mockResolvedValue([]),
     } as unknown as jest.Mocked<Repository<OrderCancellation>>;
@@ -192,9 +164,6 @@ describe('OrdersService', () => {
         { provide: CatalogClient, useValue: itemsService },
         { provide: REALTIME_SERVICE_TOKEN, useValue: realtimeService },
         { provide: DataSource, useValue: dataSource },
-        { provide: VnpayService, useValue: vnpayService },
-        { provide: ConfigService, useValue: configService },
-        { provide: StripePaymentService, useValue: stripePaymentService },
         {
           provide: getRepositoryToken(OrderCancellation),
           useValue: orderCancellationRepository,
@@ -205,22 +174,22 @@ describe('OrdersService', () => {
     service = module.get<OrdersService>(OrdersService);
   });
 
-  describe('findCustomerActiveOrdersByTableId', () => {
+  describe('findCustomerActiveOrdersByTableCode', () => {
     it('returns active orders with item details for an occupied table', async () => {
       const table = makeTable({ status: TableStatus.OCCUPIED });
       const orders = [makeOrder()];
-      tableService.findById.mockResolvedValue(table);
+      tableService.findByTableCode.mockResolvedValue(table);
       orderRepo.findActiveOrdersWithItemsByTableId.mockResolvedValue(orders);
 
-      await expect(service.findCustomerActiveOrdersByTableId(table.id)).resolves.toBe(orders);
+      await expect(service.findCustomerActiveOrdersByTableCode(table.tableCode)).resolves.toBe(orders);
       expect(orderRepo.findActiveOrdersWithItemsByTableId).toHaveBeenCalledWith(table.id);
     });
 
     it('returns no orders and skips the order query for a non-occupied table', async () => {
       const table = makeTable({ status: TableStatus.AVAILABLE });
-      tableService.findById.mockResolvedValue(table);
+      tableService.findByTableCode.mockResolvedValue(table);
 
-      await expect(service.findCustomerActiveOrdersByTableId(table.id)).resolves.toEqual([]);
+      await expect(service.findCustomerActiveOrdersByTableCode(table.tableCode)).resolves.toEqual([]);
       expect(orderRepo.findActiveOrdersWithItemsByTableId).not.toHaveBeenCalled();
     });
   });
@@ -234,19 +203,19 @@ describe('OrdersService', () => {
       const table = makeTable({ status: TableStatus.AVAILABLE });
       const item = makeItem();
 
-      tableService.findById.mockResolvedValue(table);
+      tableService.findByTableCode.mockResolvedValue(table);
       itemsService.findByIds.mockResolvedValue([item as any]);
       mockManager.save.mockImplementation((_entity, data) =>
         Promise.resolve(Object.assign(data ?? _entity, { id: 1 })),
       );
 
       const result = await service.createOrder({
-        tableId: 'table-uuid-1',
+        tableCode: 'TB23U6A8QK',
         items: [{ itemId: 1, quantity: 2 }],
       });
 
       // Order was created with correct values
-      expect(result.tableId).toBe('table-uuid-1');
+      expect(result.tableId).toBe(1);
       expect(result.status).toBe(OrderStatus.NEW);
       expect(result.trackingCode).toBeDefined();
       expect(result.totalAmount).toBe(60000); // 30000 × 2
@@ -263,12 +232,12 @@ describe('OrdersService', () => {
 
     it('should throw NotFoundException if any of the items do not exist', async () => {
       const table = makeTable();
-      tableService.findById.mockResolvedValue(table);
+      tableService.findByTableCode.mockResolvedValue(table);
       itemsService.findByIds.mockResolvedValue([]); // item not found
 
       await expect(
         service.createOrder({
-          tableId: 'table-uuid-1',
+          tableCode: 'TB23U6A8QK',
           items: [{ itemId: 999, quantity: 1 }],
         }),
       ).rejects.toThrow(NotFoundException);
@@ -278,51 +247,51 @@ describe('OrdersService', () => {
       const table = makeTable();
       const item = makeItem({ isRemain: false, name: 'Cappuccino' });
 
-      tableService.findById.mockResolvedValue(table);
+      tableService.findByTableCode.mockResolvedValue(table);
       itemsService.findByIds.mockResolvedValue([item as any]);
 
       await expect(
         service.createOrder({
-          tableId: 'table-uuid-1',
+          tableCode: 'TB23U6A8QK',
           items: [{ itemId: 1, quantity: 1 }],
         }),
       ).rejects.toThrow(BadRequestException);
 
       await expect(
         service.createOrder({
-          tableId: 'table-uuid-1',
+          tableCode: 'TB23U6A8QK',
           items: [{ itemId: 1, quantity: 1 }],
         }),
       ).rejects.toThrow('out of stock');
     });
 
-    it('should throw BadRequestException for soft-deleted items', async () => {
+    it('rejects the entire cart if one item was permanently deleted', async () => {
       const table = makeTable();
-      const item = makeItem({ deletedAt: new Date(), name: 'Old Latte' });
+      const item = makeItem({ id: 1 });
 
-      tableService.findById.mockResolvedValue(table);
+      tableService.findByTableCode.mockResolvedValue(table);
       itemsService.findByIds.mockResolvedValue([item as any]);
 
       await expect(
         service.createOrder({
-          tableId: 'table-uuid-1',
-          items: [{ itemId: 1, quantity: 1 }],
+          tableCode: 'TB23U6A8QK',
+          items: [{ itemId: 1, quantity: 1 }, { itemId: 2, quantity: 1 }],
         }),
-      ).rejects.toThrow(BadRequestException);
+      ).rejects.toThrow(NotFoundException);
     });
 
     it('should generate a unique tracking code', async () => {
       const table = makeTable();
       const item = makeItem();
 
-      tableService.findById.mockResolvedValue(table);
+      tableService.findByTableCode.mockResolvedValue(table);
       itemsService.findByIds.mockResolvedValue([item as any]);
       mockManager.save.mockImplementation((_entity, data) =>
         Promise.resolve(Object.assign(data ?? _entity, { id: 1 })),
       );
 
       const order1 = await service.createOrder({
-        tableId: 'table-uuid-1',
+        tableCode: 'TB23U6A8QK',
         items: [{ itemId: 1, quantity: 1 }],
       });
 
@@ -330,7 +299,7 @@ describe('OrdersService', () => {
       table.status = TableStatus.AVAILABLE;
 
       const order2 = await service.createOrder({
-        tableId: 'table-uuid-1',
+        tableCode: 'TB23U6A8QK',
         items: [{ itemId: 1, quantity: 1 }],
       });
 
@@ -341,14 +310,14 @@ describe('OrdersService', () => {
       const table = makeTable({ status: TableStatus.OCCUPIED });
       const item = makeItem();
 
-      tableService.findById.mockResolvedValue(table);
+      tableService.findByTableCode.mockResolvedValue(table);
       itemsService.findByIds.mockResolvedValue([item as any]);
       mockManager.save.mockImplementation((_entity, data) =>
         Promise.resolve(Object.assign(data ?? _entity, { id: 2 })),
       );
 
       await service.createOrder({
-        tableId: 'table-uuid-1',
+        tableCode: 'TB23U6A8QK',
         items: [{ itemId: 1, quantity: 1 }],
       });
 
@@ -362,11 +331,11 @@ describe('OrdersService', () => {
 
     it('should throw BadRequestException if the table is closed', async () => {
       const table = makeTable({ status: TableStatus.CLOSED });
-      tableService.findById.mockResolvedValue(table);
+      tableService.findByTableCode.mockResolvedValue(table);
 
       await expect(
         service.createOrder({
-          tableId: 'table-uuid-1',
+          tableCode: 'TB23U6A8QK',
           items: [{ itemId: 1, quantity: 1 }],
         }),
       ).rejects.toThrow(BadRequestException);
@@ -403,6 +372,7 @@ describe('OrdersService', () => {
     it('should allow valid transition NEW → PREPARING', async () => {
       const order = makeOrder({ status: OrderStatus.NEW });
       orderRepo.findById.mockResolvedValue(order);
+      mockManager.findOne.mockResolvedValue(order);
       mockManager.save.mockImplementation((_entity, data) =>
         Promise.resolve(data ?? _entity),
       );
@@ -417,6 +387,7 @@ describe('OrdersService', () => {
     it('should allow valid transition PREPARING → SERVED', async () => {
       const order = makeOrder({ status: OrderStatus.PREPARING });
       orderRepo.findById.mockResolvedValue(order);
+      mockManager.findOne.mockResolvedValue(order);
       mockManager.save.mockImplementation((_entity, data) =>
         Promise.resolve(data ?? _entity),
       );
@@ -426,29 +397,6 @@ describe('OrdersService', () => {
       });
 
       expect(result.status).toBe(OrderStatus.SERVED);
-    });
-
-    it('should allow SERVED → PAID and set paidAt + paymentMethod', async () => {
-      const order = makeOrder({ status: OrderStatus.SERVED });
-      const table = makeTable({ status: TableStatus.OCCUPIED });
-
-      orderRepo.findById.mockResolvedValue(order);
-      mockManager.count.mockResolvedValue(0);
-      mockManager.findOne
-        .mockResolvedValueOnce(order)
-        .mockResolvedValueOnce(table);
-      mockManager.save.mockImplementation((_entity, data) =>
-        Promise.resolve(data ?? _entity),
-      );
-
-      const result = await service.updateStatus(1, {
-        status: OrderStatus.PAID,
-        paymentMethod: PaymentMethod.CASH,
-      });
-
-      expect(result.status).toBe(OrderStatus.PAID);
-      expect(result.paymentMethod).toBe(PaymentMethod.CASH);
-      expect(result.paidAt).toBeInstanceOf(Date);
     });
 
     it('should reject PAID without paymentMethod', async () => {
@@ -494,6 +442,7 @@ describe('OrdersService', () => {
     it('should save cancel reason when cancelling', async () => {
       const order = makeOrder({ status: OrderStatus.NEW });
       orderRepo.findById.mockResolvedValue(order);
+      mockManager.findOne.mockResolvedValue(order);
       mockManager.save.mockImplementation((_entity, data) =>
         Promise.resolve(data ?? _entity),
       );
@@ -533,6 +482,7 @@ describe('OrdersService', () => {
     it('should emit order:status-changed to room and broadcast', async () => {
       const order = makeOrder({ status: OrderStatus.NEW });
       orderRepo.findById.mockResolvedValue(order);
+      mockManager.findOne.mockResolvedValue(order);
       mockManager.save.mockImplementation((_entity, data) =>
         Promise.resolve(data ?? _entity),
       );
@@ -691,241 +641,6 @@ describe('OrdersService', () => {
   //  Table availability toggling
   // ──────────────────────────────────────────────────────────
 
-  describe('table availability', () => {
-    it('should free table when last order is paid', async () => {
-      const order = makeOrder({ status: OrderStatus.SERVED });
-      const table = makeTable({ status: TableStatus.OCCUPIED });
-
-      orderRepo.findById.mockResolvedValue(order);
-      mockManager.count.mockResolvedValue(0);
-      mockManager.findOne
-        .mockResolvedValueOnce(order)
-        .mockResolvedValueOnce(table);
-      mockManager.save.mockImplementation((_entity, data) =>
-        Promise.resolve(data ?? _entity),
-      );
-
-      await service.updateStatus(1, {
-        status: OrderStatus.PAID,
-        paymentMethod: PaymentMethod.TRANSFER,
-      });
-
-      // Table should be freed
-      expect(table.status).toBe(TableStatus.AVAILABLE);
-    });
-
-    it('should NOT free table when other active orders remain', async () => {
-      const order = makeOrder({ status: OrderStatus.SERVED });
-      const table = makeTable({ status: TableStatus.OCCUPIED });
-
-      orderRepo.findById.mockResolvedValue(order);
-      // There is still 1 other active order
-      mockManager.count.mockResolvedValue(1);
-      mockManager.findOne.mockResolvedValueOnce(order);
-      mockManager.save.mockImplementation((_entity, data) =>
-        Promise.resolve(data ?? _entity),
-      );
-
-      await service.updateStatus(1, {
-        status: OrderStatus.PAID,
-        paymentMethod: PaymentMethod.CASH,
-      });
-
-      // Table should NOT be freed (stays occupied)
-      expect(table.status).toBe(TableStatus.OCCUPIED);
-    });
-  });
-
-  // ──────────────────────────────────────────────────────────
-  //  checkoutTable
-  // ──────────────────────────────────────────────────────────
-
-  describe('checkoutTable', () => {
-    it('should bulk pay all active orders and free table', async () => {
-      const table = makeTable({ status: TableStatus.OCCUPIED });
-      const orders = [
-        makeOrder({ id: 1, status: OrderStatus.NEW, trackingCode: 'tc-1' }),
-        makeOrder({ id: 2, status: OrderStatus.SERVED, trackingCode: 'tc-2' }),
-      ];
-
-      tableService.findById.mockResolvedValue(table);
-      orderRepo.findActiveOrdersByTableId.mockResolvedValue(orders);
-      mockManager.find.mockResolvedValue(orders);
-      mockManager.findOne.mockResolvedValue(table);
-      mockManager.count.mockResolvedValue(0);
-      mockManager.save.mockImplementation((_entity, data) =>
-        Promise.resolve(data ?? _entity),
-      );
-
-      const result = await service.checkoutTable('table-uuid-1', {
-        paymentMethod: PaymentMethod.CASH,
-      });
-
-      // All orders should be PAID
-      for (const order of result) {
-        expect(order.status).toBe(OrderStatus.PAID);
-        expect(order.paymentMethod).toBe(PaymentMethod.CASH);
-        expect(order.paidAt).toBeInstanceOf(Date);
-      }
-
-      // Table should be freed
-      expect(table.status).toBe(TableStatus.AVAILABLE);
-
-      // Events emitted for each order
-      expect(
-        realtimeService.emit.mock.calls.filter(
-          ([event]) => event === 'order:status-changed',
-        ),
-      ).toHaveLength(2);
-      expect(realtimeService.emit).toHaveBeenCalledWith(
-        'table:status-changed',
-        expect.objectContaining({ tableId: table.id }),
-      );
-      expect(realtimeService.emitToRoom).toHaveBeenCalledTimes(2);
-    });
-
-    it('should throw BadRequestException when no active orders exist', async () => {
-      const table = makeTable();
-      tableService.findById.mockResolvedValue(table);
-      orderRepo.findActiveOrdersByTableId.mockResolvedValue([]);
-
-      await expect(
-        service.checkoutTable('table-uuid-1', {
-          paymentMethod: PaymentMethod.CASH,
-        }),
-      ).rejects.toThrow(BadRequestException);
-    });
-  });
-
-  // ──────────────────────────────────────────────────────────
-  //  checkoutOrders
-  // ──────────────────────────────────────────────────────────
-
-  describe('checkoutOrders', () => {
-    it('should check out specific orders and free the table if no active orders remain', async () => {
-      const table = makeTable({ status: TableStatus.OCCUPIED });
-      const orders = [
-        makeOrder({ id: 1, status: OrderStatus.NEW, trackingCode: 'tc-1' }),
-        makeOrder({ id: 2, status: OrderStatus.SERVED, trackingCode: 'tc-2' }),
-      ];
-
-      tableService.findById.mockResolvedValue(table);
-      orderRepo.findWithOptions.mockResolvedValue(orders);
-      mockManager.find.mockResolvedValue(orders);
-      mockManager.findOne.mockResolvedValue(table);
-      mockManager.count.mockResolvedValue(0); // no active orders left
-      mockManager.save.mockImplementation((_entity, data) =>
-        Promise.resolve(data ?? _entity),
-      );
-
-      const result = await service.checkoutOrders({
-        tableId: 'table-uuid-1',
-        orderIds: [1, 2],
-        paymentMethod: PaymentMethod.CASH,
-      });
-
-      expect(result).toHaveLength(2);
-      for (const order of result) {
-        expect(order.status).toBe(OrderStatus.PAID);
-        expect(order.paymentMethod).toBe(PaymentMethod.CASH);
-        expect(order.paidAt).toBeInstanceOf(Date);
-      }
-
-      expect(table.status).toBe(TableStatus.AVAILABLE);
-
-      expect(
-        realtimeService.emit.mock.calls.filter(
-          ([event]) => event === 'order:status-changed',
-        ),
-      ).toHaveLength(2);
-      expect(realtimeService.emit).toHaveBeenCalledWith(
-        'table:status-changed',
-        expect.objectContaining({ tableId: table.id }),
-      );
-      expect(realtimeService.emitToRoom).toHaveBeenCalledTimes(2);
-    });
-
-    it('should check out specific orders and NOT free the table if other active orders remain', async () => {
-      const table = makeTable({ status: TableStatus.OCCUPIED });
-      const ordersToPay = [
-        makeOrder({ id: 1, status: OrderStatus.NEW, trackingCode: 'tc-1' }),
-      ];
-
-      tableService.findById.mockResolvedValue(table);
-      orderRepo.findWithOptions.mockResolvedValue(ordersToPay);
-      mockManager.find.mockResolvedValue(ordersToPay);
-      mockManager.findOne.mockResolvedValue(table);
-      mockManager.count.mockResolvedValue(1); // 1 active order remains
-      mockManager.save.mockImplementation((_entity, data) =>
-        Promise.resolve(data ?? _entity),
-      );
-
-      const result = await service.checkoutOrders({
-        tableId: 'table-uuid-1',
-        orderIds: [1],
-        paymentMethod: PaymentMethod.TRANSFER,
-      });
-
-      expect(result).toHaveLength(1);
-      expect(result[0].status).toBe(OrderStatus.PAID);
-      expect(result[0].paymentMethod).toBe(PaymentMethod.TRANSFER);
-      expect(table.status).toBe(TableStatus.OCCUPIED); // stays occupied
-    });
-
-    it('should throw NotFoundException if one or more orders are not found', async () => {
-      const table = makeTable({ status: TableStatus.OCCUPIED });
-      tableService.findById.mockResolvedValue(table);
-      orderRepo.findWithOptions.mockResolvedValue([
-        makeOrder({ id: 1 }),
-      ]); // only returned 1 order instead of 2
-
-      await expect(
-        service.checkoutOrders({
-          tableId: 'table-uuid-1',
-          orderIds: [1, 2],
-          paymentMethod: PaymentMethod.CASH,
-        }),
-      ).rejects.toThrow(NotFoundException);
-    });
-
-    it('should throw BadRequestException if one or more orders belong to a different table', async () => {
-      const table = makeTable({ status: TableStatus.OCCUPIED });
-      tableService.findById.mockResolvedValue(table);
-      orderRepo.findWithOptions.mockResolvedValue([
-        makeOrder({ id: 1, tableId: 'table-uuid-1' }),
-        makeOrder({ id: 2, tableId: 'other-table-uuid' }),
-      ]);
-
-      await expect(
-        service.checkoutOrders({
-          tableId: 'table-uuid-1',
-          orderIds: [1, 2],
-          paymentMethod: PaymentMethod.CASH,
-        }),
-      ).rejects.toThrow(BadRequestException);
-    });
-
-    it('should throw BadRequestException if one or more orders are already paid or cancelled', async () => {
-      const table = makeTable({ status: TableStatus.OCCUPIED });
-      tableService.findById.mockResolvedValue(table);
-      orderRepo.findWithOptions.mockResolvedValue([
-        makeOrder({ id: 1, status: OrderStatus.PAID }),
-      ]);
-
-      await expect(
-        service.checkoutOrders({
-          tableId: 'table-uuid-1',
-          orderIds: [1],
-          paymentMethod: PaymentMethod.CASH,
-        }),
-      ).rejects.toThrow(BadRequestException);
-    });
-  });
-
-  // ──────────────────────────────────────────────────────────
-  //  findAll & findById
-  // ──────────────────────────────────────────────────────────
-
   describe('findAll', () => {
     it('should return paginated orders', async () => {
       const orders = [makeOrder()];
@@ -1021,408 +736,4 @@ describe('OrdersService', () => {
     });
   });
 
-  describe('customer payment', () => {
-    it('lists Stripe only when its server configuration is available', () => {
-      expect(service.listCustomerPaymentMethods()).toEqual([
-        expect.objectContaining({ id: PaymentProvider.VNPAY }),
-      ]);
-
-      stripePaymentService.isConfigured.mockReturnValue(true);
-      expect(service.listCustomerPaymentMethods()).toEqual(
-        expect.arrayContaining([
-          expect.objectContaining({ id: PaymentProvider.STRIPE }),
-        ]),
-      );
-    });
-
-    it('creates a provider transaction for selected served orders using the server total', async () => {
-      const table = makeTable({ status: TableStatus.OCCUPIED });
-      const orders = [
-        makeOrder({
-          id: 11,
-          trackingCode: 'track-11',
-          status: OrderStatus.SERVED,
-          totalAmount: 12500,
-        }),
-        makeOrder({
-          id: 12,
-          trackingCode: 'track-12',
-          status: OrderStatus.SERVED,
-          totalAmount: 27500,
-        }),
-      ];
-      tableService.findById.mockResolvedValue(table);
-      mockManager.find.mockResolvedValue(orders);
-      configService.getOrThrow.mockReturnValue('http://localhost:5173');
-      vnpayService.buildPaymentUrl.mockReturnValue('https://vnpay.example/pay');
-
-      const result = await service.createCustomerPayment(
-        {
-          tableId: table.id,
-          trackingCodes: ['track-11', 'track-12'],
-          provider: PaymentProvider.VNPAY,
-        },
-        '127.0.0.1',
-      );
-
-      expect(result).toMatchObject({
-        provider: PaymentProvider.VNPAY,
-        amount: 40000,
-        orderCount: 2,
-        paymentUrl: 'https://vnpay.example/pay',
-      });
-      expect(vnpayService.buildPaymentUrl).toHaveBeenCalledWith(
-        expect.objectContaining({
-          vnp_Amount: 40000,
-          vnp_ExpireDate: expect.any(Number),
-          vnp_ReturnUrl: expect.stringContaining(
-            `tableId=${encodeURIComponent(table.id)}`,
-          ),
-        }),
-      );
-      expect(mockManager.save).toHaveBeenCalledWith(
-        PaymentTransaction,
-        expect.objectContaining({
-          provider: PaymentProvider.VNPAY,
-          status: PaymentStatus.PENDING,
-          amount: 40000,
-          tableId: table.id,
-          orders,
-        }),
-      );
-    });
-
-    it('creates a Stripe Checkout session from the server-calculated total', async () => {
-      const table = makeTable({ status: TableStatus.OCCUPIED });
-      const orders = [
-        makeOrder({
-          id: 21,
-          trackingCode: 'track-21',
-          status: OrderStatus.SERVED,
-          totalAmount: 12500,
-        }),
-        makeOrder({
-          id: 22,
-          trackingCode: 'track-22',
-          status: OrderStatus.SERVED,
-          totalAmount: 27500,
-        }),
-      ];
-      const update = jest.fn().mockResolvedValue({ affected: 1 });
-      dataSource.getRepository.mockReturnValue({ update } as never);
-      tableService.findById.mockResolvedValue(table);
-      mockManager.find.mockResolvedValue(orders);
-      stripePaymentService.isConfigured.mockReturnValue(true);
-      stripePaymentService.createCheckoutSession.mockResolvedValue({
-        id: 'cs_test_123',
-        url: 'https://checkout.stripe.test/session',
-        expires_at: 1893456000,
-      } as Stripe.Checkout.Session);
-
-      const result = await service.createCustomerPayment(
-        {
-          tableId: table.id,
-          trackingCodes: ['track-21', 'track-22'],
-          provider: PaymentProvider.STRIPE,
-        },
-        '127.0.0.1',
-      );
-
-      expect(stripePaymentService.assertConfigured).toHaveBeenCalled();
-      expect(stripePaymentService.createCheckoutSession).toHaveBeenCalledWith(
-        expect.any(String),
-        table.id,
-        2,
-        40000,
-        'customer',
-      );
-      expect(result).toMatchObject({
-        provider: PaymentProvider.STRIPE,
-        amount: 40000,
-        orderCount: 2,
-        paymentUrl: 'https://checkout.stripe.test/session',
-      });
-      expect(update).toHaveBeenCalledWith(
-        result.reference,
-        {
-          gatewayTransactionNo: 'cs_test_123',
-          expiresAt: new Date(1893456000 * 1000),
-        },
-      );
-    });
-
-    it('marks Stripe orders paid only from a completed paid Checkout session', async () => {
-      const payment = Object.assign(new PaymentTransaction(), {
-        id: '11111111-1111-4111-8111-111111111111',
-        provider: PaymentProvider.STRIPE,
-        status: PaymentStatus.PENDING,
-        tableId: 'table-uuid-1',
-        amount: 50000,
-        gatewayTransactionNo: 'cs_test_123',
-      });
-      const order = makeOrder({
-        id: 21,
-        tableId: payment.tableId,
-        status: OrderStatus.SERVED,
-        totalAmount: payment.amount,
-      });
-      const session = {
-        id: payment.gatewayTransactionNo,
-        client_reference_id: payment.id,
-        metadata: { paymentId: payment.id, tableId: payment.tableId },
-        status: 'complete',
-        payment_status: 'paid',
-        currency: 'vnd',
-        amount_total: payment.amount,
-      } as Stripe.Checkout.Session;
-      const event = {
-        type: 'checkout.session.completed',
-        data: { object: session },
-      } as Stripe.Event;
-
-      mockManager.findOne.mockResolvedValue(payment);
-      mockManager.createQueryBuilder.mockReturnValue({
-        innerJoin: jest.fn().mockReturnThis(),
-        where: jest.fn().mockReturnThis(),
-        setLock: jest.fn().mockReturnThis(),
-        getMany: jest.fn().mockResolvedValue([order]),
-      } as never);
-      stripePaymentService.constructWebhookEvent.mockReturnValue(event);
-
-      await service.handleStripeWebhook(Buffer.from('{}'), 'signature');
-
-      expect(payment.status).toBe(PaymentStatus.SUCCESS);
-      expect(order.status).toBe(OrderStatus.PAID);
-      expect(order.paymentMethod).toBe(PaymentMethod.STRIPE);
-      expect(realtimeService.emit).toHaveBeenCalledWith(
-        'order:status-changed',
-        expect.objectContaining({ status: OrderStatus.PAID }),
-      );
-    });
-
-    it('rejects selected orders that have not been served', async () => {
-      tableService.findById.mockResolvedValue(
-        makeTable({ status: TableStatus.OCCUPIED }),
-      );
-      mockManager.find.mockResolvedValue([
-        makeOrder({ trackingCode: 'track-11', status: OrderStatus.PREPARING }),
-      ]);
-
-      await expect(
-        service.createCustomerPayment(
-          {
-            tableId: 'table-uuid-1',
-            trackingCodes: ['track-11'],
-            provider: PaymentProvider.VNPAY,
-          },
-          '127.0.0.1',
-        ),
-      ).rejects.toThrow(BadRequestException);
-
-      expect(vnpayService.buildPaymentUrl).not.toHaveBeenCalled();
-      expect(mockManager.save).not.toHaveBeenCalled();
-    });
-
-    it('rejects a second online payment while a selected order has a pending transaction', async () => {
-      tableService.findById.mockResolvedValue(
-        makeTable({ status: TableStatus.OCCUPIED }),
-      );
-      mockManager.find.mockResolvedValue([
-        makeOrder({ trackingCode: 'track-11', status: OrderStatus.SERVED }),
-      ]);
-      mockManager.createQueryBuilder.mockReturnValue({
-        innerJoin: jest.fn().mockReturnThis(),
-        where: jest.fn().mockReturnThis(),
-        andWhere: jest.fn().mockReturnThis(),
-        getOne: jest.fn().mockResolvedValue(new PaymentTransaction()),
-      } as never);
-
-      await expect(
-        service.createCustomerPayment(
-          {
-            tableId: 'table-uuid-1',
-            trackingCodes: ['track-11'],
-            provider: PaymentProvider.VNPAY,
-          },
-          '127.0.0.1',
-        ),
-      ).rejects.toThrow(ConflictException);
-
-      expect(vnpayService.buildPaymentUrl).not.toHaveBeenCalled();
-      expect(mockManager.save).not.toHaveBeenCalled();
-    });
-
-    it('does not process a VNPay return with an invalid signature', async () => {
-      vnpayService.verifyReturnUrl.mockResolvedValue({
-        isVerified: false,
-      } as never);
-
-      await expect(
-        service.handleVnpayReturn({
-          vnp_TxnRef: '11111111-1111-4111-8111-111111111111',
-        }),
-      ).resolves.toEqual({
-        isSuccess: false,
-        message: 'Invalid signature',
-      });
-
-      expect(dataSource.transaction).not.toHaveBeenCalled();
-    });
-
-    it('marks a verified transaction paid once and returns success idempotently', async () => {
-      const payment = Object.assign(new PaymentTransaction(), {
-        id: '11111111-1111-4111-8111-111111111111',
-        provider: PaymentProvider.VNPAY,
-        status: PaymentStatus.PENDING,
-        tableId: 'table-uuid-1',
-        amount: 50000,
-        expiresAt: new Date(Date.now() + 60_000),
-      });
-      const order = makeOrder({
-        id: 21,
-        status: OrderStatus.SERVED,
-        totalAmount: 50000,
-      });
-      const queryBuilders = [
-        {
-          innerJoin: jest.fn().mockReturnThis(),
-          where: jest.fn().mockReturnThis(),
-          setLock: jest.fn().mockReturnThis(),
-          getMany: jest.fn().mockResolvedValue([order]),
-        },
-        {
-          innerJoin: jest.fn().mockReturnThis(),
-          where: jest.fn().mockReturnThis(),
-          getCount: jest.fn().mockResolvedValue(1),
-        },
-      ];
-      mockManager.createQueryBuilder.mockImplementation(
-        () => queryBuilders.shift() as never,
-      );
-      mockManager.findOne.mockImplementation(
-        () => Promise.resolve(payment) as never,
-      );
-      mockManager.count.mockResolvedValue(1);
-      vnpayService.verifyReturnUrl.mockResolvedValue({
-        isVerified: true,
-      } as never);
-
-      const query = {
-        vnp_TxnRef: payment.id,
-        vnp_Amount: '5000000',
-        vnp_ResponseCode: '00',
-        vnp_TransactionStatus: '00',
-        vnp_TransactionNo: 'gateway-transaction-1',
-      };
-
-      const firstResult = await service.handleVnpayReturn(query);
-      const duplicateResult = await service.handleVnpayReturn(query);
-
-      expect(firstResult.isSuccess).toBe(true);
-      expect(duplicateResult.isSuccess).toBe(true);
-      expect(order.status).toBe(OrderStatus.PAID);
-      expect(order.paymentMethod).toBe(PaymentMethod.VNPAY);
-      expect(payment.status).toBe(PaymentStatus.SUCCESS);
-      expect(payment.gatewayTransactionNo).toBe('gateway-transaction-1');
-      expect(realtimeService.emit).toHaveBeenCalledTimes(1);
-    });
-  });
-
-  // ──────────────────────────────────────────────────────────
-  //  handleVnpayIpn
-  // ──────────────────────────────────────────────────────────
-
-  describe('handleVnpayIpn', () => {
-    it('should process successful payment, free table, and emit events', async () => {
-      const order = makeOrder({ id: 100, status: OrderStatus.SERVED, totalAmount: 50000 });
-      const table = makeTable({ status: TableStatus.OCCUPIED });
-
-      mockManager.findOne
-        .mockResolvedValueOnce(order)
-        .mockResolvedValueOnce(table);
-      mockManager.count.mockResolvedValue(0); // table is free after this
-      mockManager.save.mockImplementation((_entity, data) =>
-        Promise.resolve(data ?? _entity),
-      );
-
-      const query = {
-        vnp_TxnRef: '100',
-        vnp_Amount: '5000000', // 50000 * 100
-        vnp_ResponseCode: '00',
-        vnp_TransactionStatus: '00',
-      };
-
-      const result = await service.handleVnpayIpn(query);
-
-      expect(result).toEqual({ RspCode: '00', Message: 'Confirm Success' });
-      expect(vnpayService.verifyIpnCall).toHaveBeenCalledWith(query);
-      expect(order.status).toBe(OrderStatus.PAID);
-      expect(order.paymentMethod).toBe(PaymentMethod.TRANSFER);
-      expect(table.status).toBe(TableStatus.AVAILABLE);
-
-      expect(realtimeService.emitToRoom).toHaveBeenCalledWith(
-        `order:track:${order.trackingCode}`,
-        'order:status-changed',
-        expect.objectContaining({ orderId: 100, status: OrderStatus.PAID }),
-      );
-      expect(realtimeService.emit).toHaveBeenCalledWith(
-        'order:status-changed',
-        expect.objectContaining({ orderId: 100 }),
-      );
-      expect(realtimeService.emit).toHaveBeenCalledWith(
-        'table:status-changed',
-        expect.objectContaining({ tableId: table.id, status: TableStatus.AVAILABLE }),
-      );
-    });
-
-    it('should reject invalid amount', async () => {
-      const order = makeOrder({ id: 100, status: OrderStatus.SERVED, totalAmount: 50000 });
-      mockManager.findOne.mockResolvedValue(order);
-
-      const query = {
-        vnp_TxnRef: '100',
-        vnp_Amount: '4000000', // wrong amount
-        vnp_ResponseCode: '00',
-        vnp_TransactionStatus: '00',
-      };
-
-      const result = await service.handleVnpayIpn(query);
-      expect(result.RspCode).toBe('04');
-      expect(result.Message).toBe('Invalid amount');
-    });
-
-    it('should reject non-served status', async () => {
-      const order = makeOrder({ id: 100, status: OrderStatus.PREPARING, totalAmount: 50000 });
-      mockManager.findOne.mockResolvedValue(order);
-
-      const query = {
-        vnp_TxnRef: '100',
-        vnp_Amount: '5000000',
-        vnp_ResponseCode: '00',
-        vnp_TransactionStatus: '00',
-      };
-
-      const result = await service.handleVnpayIpn(query);
-      expect(result.RspCode).toBe('02');
-      expect(result.Message).toBe('Order status invalid');
-    });
-
-    it('rejects an IPN with an invalid signature', async () => {
-      const query = {
-        vnp_TxnRef: '100',
-        vnp_Amount: '5000000',
-        vnp_ResponseCode: '00',
-        vnp_TransactionStatus: '00',
-      };
-      vnpayService.verifyIpnCall.mockResolvedValue({
-        isVerified: false,
-      } as never);
-
-      await expect(service.handleVnpayIpn(query)).resolves.toEqual({
-        RspCode: '97',
-        Message: 'Fail checksum',
-      });
-      expect(mockManager.findOne).not.toHaveBeenCalled();
-    });
-  });
 });

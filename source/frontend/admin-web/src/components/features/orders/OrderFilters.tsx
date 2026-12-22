@@ -55,7 +55,7 @@ const DATE_OPTIONS: Option[] = [
 export function OrderFilters({ search, status, dateFilter, tableId, tables, pageSize, onSearch, onStatusChange, onDateChange, onTableChange, onPageSizeChange }: Props) {
   const tableOptions: Option[] = [
     { value: 'ALL', label: 'Tất cả bàn' },
-    ...tables.map(t => ({ value: t.id, label: t.name })),
+    ...tables.map(t => ({ value: String(t.id), label: t.name })),
   ];
 
   return (

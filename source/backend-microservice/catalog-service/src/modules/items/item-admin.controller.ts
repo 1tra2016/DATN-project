@@ -70,7 +70,7 @@ export class ItemsAdminController {
 
   @Delete(':id')
   @HttpCode(HttpStatus.OK)
-  @ApiOperation({ summary: 'Soft-delete a menu item' })
+  @ApiOperation({ summary: 'Permanently delete a menu item' })
   @ApiParam({ name: 'id', description: 'Item ID' })
   @ApiResponse({ status: 200, description: 'Item deleted successfully' })
   @ApiResponse({ status: 404, description: 'Item not found' })

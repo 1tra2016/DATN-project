@@ -24,23 +24,23 @@ export const tableService = {
     return res.data;
   },
 
-  async update(token: string | null | undefined, id: string, dto: { name?: string; capacity?: number; status?: TableStatus }): Promise<Table> {
+  async update(token: string | null | undefined, id: number, dto: { name?: string; capacity?: number; status?: TableStatus }): Promise<Table> {
     const res = await apiWithToken(token).patch<ApiRes<Table>>(`/tables/${id}`, dto);
     return res.data;
   },
 
-  async toggleStatus(token: string | null | undefined, id: string): Promise<Table> {
+  async toggleStatus(token: string | null | undefined, id: number): Promise<Table> {
     const res = await apiWithToken(token).patch<ApiRes<Table>>(`/tables/${id}/toggle-status`);
     return res.data;
   },
 
-  async getQrPng(token: string | null, miniUuid: string): Promise<Blob> {
+  async getQrPng(token: string | null, tableCode: string): Promise<Blob> {
     if (!token) {
       throw new Error('You must be signed in to load a table QR code.');
     }
 
     const response = await fetch(
-      `${API_BASE_URL}/tables/${encodeURIComponent(miniUuid)}/qr`,
+      `${API_BASE_URL}/tables/${encodeURIComponent(tableCode)}/qr`,
       {
         headers: { Authorization: `Bearer ${token}` },
         credentials: 'include',
@@ -62,7 +62,7 @@ export const tableService = {
    *
    * Calls: `DELETE /tables/:id`
    */
-  async remove(token: string | null | undefined, id: string): Promise<void> {
+  async remove(token: string | null | undefined, id: number): Promise<void> {
     await apiWithToken(token).delete(`/tables/${id}`);
   },
 };

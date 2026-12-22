@@ -7,7 +7,7 @@ const { Client } = require('pg');
 const proxy = require('http-proxy').createProxyServer();
 const host = '127.0.0.1',
   port = 55938;
-const services = { identity: 39101, catalog: 39102, ordering: 39103 };
+const services = { identity: 39101, catalog: 39102, ordering: 39103, payment: 39104 };
 const local = path.resolve('.local-run');
 const data = path.join(local, 'data');
 const pw = path.join(local, 'password');
@@ -43,7 +43,7 @@ const routes = [...fs.readFileSync('gateway/default.conf', 'utf8').matchAll(/loc
 const target = (name) => 'http://' + host + ':' + services[name];
 const gateway = http.createServer((req, res) => {
   const url = req.url.split('?')[0];
-  delete req.headers['x-internal-key'];
+  delete req.headers['x-internal-key']; delete req.headers['x-payment-key'];
   const files = { '/api/docs': 'gateway/index.html', '/api/docs/': 'gateway/index.html', '/api/docs-json': 'gateway/openapi.json' };
   if (Object.hasOwn(files, url)) {
     res.setHeader('content-type', url.endsWith('json') ? 'application/json' : 'text/html');
@@ -58,7 +58,7 @@ const gateway = http.createServer((req, res) => {
 });
 gateway.on('upgrade', (req, socket, head) => {
   if (!req.url.startsWith('/socket.io/')) return socket.destroy();
-  delete req.headers['x-internal-key'];
+  delete req.headers['x-internal-key']; delete req.headers['x-payment-key'];
   proxy.ws(req, socket, head, { target: target('ordering') });
 });
 gateway.on('error', fail);
@@ -66,7 +66,7 @@ const infraOnly = process.argv.includes('--infra');
 function serviceConfig(name, apiPort, password) {
   const cwd = path.resolve(name + '-service');
   const env = parseEnv(fs.readFileSync(path.join(cwd, '.env.example'), 'utf8'));
-  for (const key of Object.keys(env)) if (config[key] !== undefined) env[key] = config[key];
+  for (const [key, value] of Object.entries(config)) env[key] = value;
   Object.assign(env, { LISTEN_HOST: host, DB_PORT: String(port), DB_PASS: password, PORT: String(apiPort), DB_SYNC: 'false', NODE_ENV: 'test' });
   return { cwd, env };
 }
@@ -113,7 +113,16 @@ async function main() {
     await db.connect();
     if (!(await db.query("select 1 from pg_tables where schemaname='public'")).rowCount)
       await db.query(fs.readFileSync(name + '-service/migrations/001-schema.sql', 'utf8'));
-    if (name !== 'identity') await db.query(fs.readFileSync(name + '-service/migrations/002-availability.sql', 'utf8'));
+    if(name==='payment')await db.query(fs.readFileSync('payment-service/migrations/003-late-payments.sql','utf8'));
+    if(name==='ordering')await db.query(fs.readFileSync('ordering-service/migrations/003-reservations.sql','utf8'));
+    if(name==='payment')await db.query(fs.readFileSync('payment-service/migrations/002-refunds.sql','utf8'));
+    if (['ordering','catalog'].includes(name)) await db.query(fs.readFileSync(name + '-service/migrations/002-availability.sql', 'utf8'));
+    if (['payment','catalog'].includes(name)) await db.query(fs.readFileSync(name + '-service/migrations/004-tracing.sql', 'utf8'));
+    if (name === 'catalog') await db.query(fs.readFileSync('catalog-service/migrations/005-restrict-category-delete.sql', 'utf8'));
+    if (name === 'catalog') await db.query(fs.readFileSync('catalog-service/migrations/006-hard-delete-items.sql', 'utf8'));
+    if (name === 'catalog') await db.query(fs.readFileSync('catalog-service/migrations/007-inline-item-version.sql', 'utf8'));
+    if (['ordering','payment'].includes(name)) await db.query(fs.readFileSync(name+'-service/migrations/008-table-code.sql','utf8'));
+    if (['ordering','payment'].includes(name)) await db.query(fs.readFileSync(name+'-service/migrations/009-transfer.sql','utf8'));
     await db.end();
     if (infraOnly) continue;
     const { cwd, env } = serviceConfig(name, apiPort, password);

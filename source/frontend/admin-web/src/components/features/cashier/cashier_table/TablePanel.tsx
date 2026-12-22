@@ -25,13 +25,13 @@ function enrich(tables: Table[], orders: Order[]): Row[] {
 interface Props {
   tables: Table[];
   orders: Order[];
-  selectedTableId: string | null;
+  selectedTableId: number | null;
   paymentBlock: (id: number) => string | null;
-  onSelectTable: (id: string) => void;
-  onPayTable: (tableId: string, paymentMethod: 'CASH') => Promise<void>;
-  onPayOrders: (tableId: string, orderIds: number[], paymentMethod: 'CASH') => Promise<void>;
+  onSelectTable: (id: number) => void;
+  onPayTable: (tableId: number, paymentMethod: 'CASH') => Promise<void>;
+  onPayOrders: (tableId: number, orderIds: number[], paymentMethod: 'CASH') => Promise<void>;
   onOnlinePayment: (
-    tableId: string,
+    tableId: number,
     orderIds: number[],
     provider: Exclude<CashierPaymentOption, 'CASH'>,
   ) => Promise<string>;

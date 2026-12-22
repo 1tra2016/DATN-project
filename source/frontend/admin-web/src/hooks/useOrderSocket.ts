@@ -24,7 +24,7 @@ import type { OrderCancellationRequest, OrderStatus } from '@/types/order';
 /** Payload emitted by the backend when a new order is created. */
 export interface NewOrderPayload {
   orderId: number;
-  tableId: string;
+  tableId: number;
   totalAmount: number;
   status: string;
 }

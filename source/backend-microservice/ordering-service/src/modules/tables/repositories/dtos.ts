@@ -37,11 +37,11 @@ export class CreateTableDto {
 export class UpdateTableDto extends PartialType(CreateTableDto) {}
 
 export class TableResponseDto {
-  @ApiProperty({ description: 'UUID of the table (used by frontend to generate QR)', example: 'a1b2c3d4-...' })
-  id: string;
+  @ApiProperty({ description: 'Internal table ID', example: 1 })
+  id: number;
 
-  @ApiPropertyOptional({ description: 'Public table code used to join by QR or manual entry', example: 'TB23U6A8QK', nullable: true })
-  miniUuid: string | null;
+  @ApiProperty({ description: 'Public table code used to join by QR or manual entry', example: 'TB23U6A8QK' })
+  tableCode: string;
 
   @ApiProperty({ description: 'Table name', example: 'Bàn 01' })
   name: string;

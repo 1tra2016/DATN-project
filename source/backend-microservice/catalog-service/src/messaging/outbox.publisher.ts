@@ -1,3 +1,4 @@
+import { carrier, messageSpan } from './trace.js';
 import { Injectable, Logger, OnApplicationBootstrap, OnModuleDestroy } from '@nestjs/common';
 import { DataSource } from 'typeorm';
 import type { AmqpConnectionManager, ChannelWrapper } from 'amqp-connection-manager';
@@ -77,13 +78,15 @@ export class OutboxPublisher implements OnApplicationBootstrap, OnModuleDestroy 
   async publishOne() {
     return this.database.transaction(async (manager) => {
       const [row] = await manager.query(
-        "SELECT id,payload,retry_count FROM outbox_events WHERE status='pending' AND available_at<=now() ORDER BY available_at,created_at LIMIT 1 FOR UPDATE SKIP LOCKED",
+        "SELECT id,payload,retry_count,trace_context FROM outbox_events WHERE status='pending' AND available_at<=now() ORDER BY available_at,created_at LIMIT 1 FOR UPDATE SKIP LOCKED",
       );
       if (!row) return false;
       const event: AvailabilityEvent = row.payload;
       try {
         this.returned = undefined;
+        await messageSpan('publish', event.eventType + '.v1', row.id, row.trace_context, async () => {
         await this.channel.publish(exchange, routingKey, Buffer.from(JSON.stringify(event)), {
+          headers: carrier(),
           mandatory: true,
           persistent: true,
           contentType: 'application/json',
@@ -92,6 +95,7 @@ export class OutboxPublisher implements OnApplicationBootstrap, OnModuleDestroy 
         });
         // basic.return precedes the confirm for an unroutable mandatory publish.
         if (this.returned === row.id) throw Error('Unroutable event');
+        });
       } catch (error) {
         const reason = (error as Error).message.slice(0, 300);
         this.logger.warn('Event ' + row.id + ' attempt ' + (row.retry_count + 1) + ': ' + reason);

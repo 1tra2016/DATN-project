@@ -70,6 +70,7 @@ export class CategoriesController {
   @ApiOperation({ summary: 'Delete category by ID' })
   @ApiBearerAuth('JWT-auth')
   @ApiResponse({ status: 204, description: 'Category deleted' })
+  @ApiResponse({ status: 400, description: 'Category still has linked items' })
   @ApiResponse({ status: 404, description: 'Category not found' })
   async delete(@Param('id', ParseCategoryId) id: number): Promise<ApiResponseDto<void>> {
     await this.categoriesService.delete(id);

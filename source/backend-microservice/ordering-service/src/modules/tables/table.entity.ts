@@ -2,13 +2,13 @@ import { Entity, PrimaryGeneratedColumn, Column, CreateDateColumn, UpdateDateCol
 import { TableStatus } from '@common/enums.js';
 
 @Entity('tables')
-@Index('UQ_tables_mini_uuid', ['miniUuid'], { unique: true })
+@Index('UQ_tables_table_code', ['tableCode'], { unique: true })
 export class Table {
-  @PrimaryGeneratedColumn('uuid')
-  id: string;
+  @PrimaryGeneratedColumn()
+  id: number;
 
-  @Column({ name: 'mini_uuid', type: 'varchar', length: 10, nullable: true })
-  miniUuid: string | null;
+  @Column({ name: 'table_code', type: 'varchar', length: 10 })
+  tableCode: string;
 
   @Column({ type: 'varchar', length: 100, unique: true })
   name: string;

@@ -1,0 +1,36 @@
+@startuml
+skinparam dpi 170
+skinparam backgroundColor white
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam defaultFontSize 15
+skinparam defaultFontColor #132E42
+skinparam ArrowColor #315875
+skinparam BorderColor #315875
+skinparam roundCorner 8
+skinparam activityBackgroundColor #E8F3F5
+skinparam usecaseBackgroundColor #EBF4FC
+skinparam rectangleBackgroundColor #F1F7FB
+skinparam entityBackgroundColor #E8F3F5
+skinparam packageBackgroundColor #F8FAFC
+hide empty description
+[*] --> NEW : Đặt món
+NEW --> PREPARING : Tiếp nhận
+PREPARING --> SERVED : Xác nhận phục vụ
+SERVED --> PAID : Áp dụng khoản thu hợp lệ
+NEW --> CANCEL
+PREPARING --> CANCEL
+SERVED --> CANCEL
+CANCEL --> [*]
+PAID --> [*]
+note right of CANCEL
+  Hủy trực tiếp hoặc
+  duyệt yêu cầu hủy.
+  Đơn không có giữ chỗ
+  thanh toán.
+end note
+note left of PAID
+  Chỉ giải phóng bàn khi
+  không còn đơn hoạt động.
+end note
+@enduml

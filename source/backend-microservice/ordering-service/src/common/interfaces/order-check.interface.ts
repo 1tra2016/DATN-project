@@ -1,3 +1,3 @@
 export interface IOrderCheckService {
-  hasActiveOrders(tableId: string): Promise<boolean>
+  hasActiveOrders(tableId: number): Promise<boolean>
 }

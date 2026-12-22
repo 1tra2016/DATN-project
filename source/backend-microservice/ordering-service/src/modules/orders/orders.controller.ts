@@ -1,5 +1,6 @@
+import {Req} from '@nestjs/common';
 import {
-  Controller, Get, Post, Patch, Param, Body, Query, ParseUUIDPipe, NotFoundException,
+  Controller, Get, Post, Patch, Param, Body, Query,
   HttpCode, HttpStatus, ParseIntPipe,
 } from '@nestjs/common';
 import {
@@ -36,7 +37,7 @@ export class OrdersController {
         message: 'Order placed successfully',
         data: {
           trackingCode: 'a1b2c3d4e5f',
-          tableId: 'a1b2c3d4-e5f6-7890-abcd-ef1234567890',
+          tableCode: 'TB23U6A8QK',
           status: 'NEW',
           totalAmount: '60000.00',
         },
@@ -51,7 +52,8 @@ export class OrdersController {
     for (const line of order.orderItems ?? []) {
       Object.defineProperty(line, 'item', { enumerable: false });
     }
-    return ApiResponseDto.success(order, 'Order placed successfully');
+    const { tableId, table, ...data } = order;
+    return ApiResponseDto.success({ ...data, tableCode: dto.tableCode }, 'Order placed successfully');
   }
 
   @Public()
@@ -61,8 +63,8 @@ export class OrdersController {
   @ApiResponse({ status: 200, description: 'Order details' })
   @ApiResponse({ status: 404, description: 'Order not found' })
   async trackOrder(@Param('trackingCode') trackingCode: string) {
-    const order = await this.ordersService.trackOrder(trackingCode);
-    return ApiResponseDto.success(order);
+    const { tableId, table, ...data } = await this.ordersService.trackOrder(trackingCode);
+    return ApiResponseDto.success({ ...data, tableCode: table?.tableCode });
   }
 
   // ── Protected Admin/Staff Endpoints ──
@@ -151,19 +153,17 @@ export class OrdersController {
   async updateStatus(
     @Param('id', ParseIntPipe) id: number,
     @Body() dto: UpdateOrderStatusDto,
-    @CurrentUser() user: User,
+    @CurrentUser() user: User,@Req() request:{headers:{authorization?:string}},
   ) {
     const order = await this.ordersService.updateStatus(id, dto, {
       id: user.id,
       fullName: user.fullName,
-    });
+    },request.headers.authorization);
     return ApiResponseDto.success(order, 'Order status updated');
   }
 }
 
-const ParseTableUUID = new ParseUUIDPipe({
-  exceptionFactory: () => new NotFoundException('Table not found'),
-});
+
 
 @ApiTags('Customer Tables')
 @Public()
@@ -171,15 +171,15 @@ const ParseTableUUID = new ParseUUIDPipe({
 export class CustomerTableOrdersController {
   constructor(private readonly ordersService: OrdersService) {}
 
-  @Get(':tableId/orders')
+  @Get(':tableCode/orders')
   @ApiOperation({ summary: 'Get unpaid active orders for an occupied table' })
-  @ApiParam({ name: 'tableId', description: 'Table UUID' })
+  @ApiParam({ name: 'tableCode', description: 'Public table code' })
   @ApiResponse({ status: 200, description: 'Active table orders with their items' })
   @ApiResponse({ status: 404, description: 'Table not found' })
   async findActiveOrders(
-    @Param('tableId', ParseTableUUID) tableId: string,
+    @Param('tableCode') tableCode: string,
   ): Promise<ApiResponseDto<unknown[]>> {
-    const orders = await this.ordersService.findCustomerActiveOrdersByTableId(tableId);
+    const orders = await this.ordersService.findCustomerActiveOrdersByTableCode(tableCode);
     const data = orders.map((order) => ({
       trackingCode: order.trackingCode,
       createdAt: order.createdAt,

@@ -156,17 +156,17 @@ export async function listCustomerMenu(): Promise<CustomerMenuItem[]> {
   );
 }
 
-export async function getCustomerTable(tableId: string) {
+export async function getCustomerTable(tableCode: string) {
   const response = await requestApi(
-    `tables/${encodeURIComponent(tableId)}`,
+    `tables/code/${encodeURIComponent(tableCode)}`,
     customerTableEnvelopeSchema,
   );
   return response.data;
 }
 
-export async function listActiveTableOrders(tableId: string) {
+export async function listActiveTableOrders(tableCode: string) {
   const response = await requestApi(
-    `customer/tables/${encodeURIComponent(tableId)}/orders`,
+    `customer/tables/${encodeURIComponent(tableCode)}/orders`,
     customerActiveOrdersEnvelopeSchema,
   );
   return response.data;
@@ -195,6 +195,21 @@ export async function createCustomerPayment(
       method: "POST",
       body: JSON.stringify(parsedInput.data),
     },
+  );
+  return response.data;
+}
+
+export async function releaseCheckout(reference: string, cancelToken: string, provider?: "VNPAY" | "STRIPE") {
+  const response = await requestApi(
+    `payments/customer/checkout/${encodeURIComponent(reference)}/change-method`,
+    z.object({
+      success: z.literal(true),
+      data: z.union([
+        z.object({ released: z.literal(true) }),
+        z.object({ provider: z.enum(["VNPAY","STRIPE"]), reference: z.string(), paymentUrl: z.string().url(), cancelToken: z.string().regex(/^[a-f0-9]{64}$/) }),
+      ]),
+    }),
+    { method: "POST", body: JSON.stringify(provider ? { cancelToken, provider } : { cancelToken }) },
   );
   return response.data;
 }

@@ -1,0 +1,36 @@
+@startuml
+skinparam dpi 170
+skinparam backgroundColor white
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam defaultFontSize 15
+skinparam defaultFontColor #132E42
+skinparam ArrowColor #315875
+skinparam BorderColor #315875
+skinparam roundCorner 8
+skinparam activityBackgroundColor #E8F3F5
+skinparam usecaseBackgroundColor #EBF4FC
+skinparam rectangleBackgroundColor #F1F7FB
+skinparam entityBackgroundColor #E8F3F5
+skinparam packageBackgroundColor #F8FAFC
+skinparam componentStyle rectangle
+rectangle "Identity Service" as I {
+  rectangle "users\nrefresh_tokens\nreset_password_tokens" as IU
+}
+rectangle "Menu Service" as M {
+  rectangle "categories · items\noutbox_events" as MI
+}
+rectangle "Order & Table Service" as O {
+  rectangle "tables · orders\norder_items · order_cancellations\nitem_availability · processed_events\ncheckout_reservations · checkout_results\ncheckout_transfers" as OO
+}
+rectangle "Payment Service" as P {
+  rectangle "payment_transactions\npayment_transaction_orders\npayment_attempts · payment_webhook_events\npayment_exceptions · payment_refunds\npayment_outbox_events" as PP
+}
+IU ..> OO : Mã người thao tác
+MI ..> OO : Mã món, bản chụp và phiên bản
+OO <..> PP : Mã đơn, mã giao dịch và mã sự kiện
+legend bottom
+  Mỗi khung là một cơ sở dữ liệu PostgreSQL.
+  Nét đứt biểu diễn liên hệ nghiệp vụ giữa các miền.
+endlegend
+@enduml

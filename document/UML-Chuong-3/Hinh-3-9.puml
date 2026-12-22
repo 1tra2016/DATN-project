@@ -1,0 +1,59 @@
+@startuml
+skinparam dpi 170
+skinparam backgroundColor white
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam defaultFontSize 15
+skinparam defaultFontColor #132E42
+skinparam ArrowColor #315875
+skinparam BorderColor #315875
+skinparam roundCorner 8
+skinparam activityBackgroundColor #E8F3F5
+skinparam usecaseBackgroundColor #EBF4FC
+skinparam rectangleBackgroundColor #F1F7FB
+skinparam entityBackgroundColor #E8F3F5
+skinparam packageBackgroundColor #F8FAFC
+hide circle
+skinparam nodesep 18
+skinparam ranksep 34
+entity "orders" as O {
+ * id (PK)
+ table_id
+ status
+}
+entity "checkout_reservations" as H {
+ * order_id (PK, FK)
+ payment_id
+ amount
+}
+entity "payment_transaction_orders" as L {
+ * payment_transaction_id (PK, FK)
+ * order_id (PK)
+}
+entity "payment_transactions" as P {
+ * id (PK)
+ provider, amount
+ status, confirmed_at
+}
+entity "payment_exceptions" as E {
+ * payment_id (PK, FK)
+ status
+ resolution
+}
+entity "payment_refunds" as F {
+ * id (PK)
+ payment_id (FK, UQ)
+ amount, status
+}
+O ||-right-o| H
+O .. L : order_id
+L }o--|| P
+H .. P : payment_id
+P ||--o| E
+P ||--o| F
+legend bottom
+  Nét liền   Khóa ngoại cùng cơ sở dữ liệu
+  Nét đứt   Tham chiếu giữa Ordering và Payment
+  UQ          Ràng buộc duy nhất
+endlegend
+@enduml

@@ -1,4 +1,4 @@
-import { Entity, PrimaryGeneratedColumn, Column, ManyToOne, JoinColumn, CreateDateColumn, UpdateDateColumn, DeleteDateColumn } from 'typeorm';
+import { Entity, PrimaryGeneratedColumn, Column, ManyToOne, JoinColumn, CreateDateColumn, UpdateDateColumn } from 'typeorm';
 import { Category } from '@modules/categories/entities/category.entity';
 
 @Entity('items')
@@ -21,10 +21,13 @@ export class Item {
   @Column({ type: 'boolean', default: true, name: 'is_remain' })
   isRemain: boolean;
 
+  @Column({ type: 'bigint', default: 0, select: false })
+  version: string;
+
   @Column({ name: 'category_id', nullable: true })
   categoryId: number | null;
 
-  @ManyToOne(() => Category, { onDelete: 'SET NULL', nullable: true })
+  @ManyToOne(() => Category, { onDelete: 'RESTRICT', nullable: true })
   @JoinColumn({ name: 'category_id' })
   category: Category | null;
 
@@ -33,7 +36,4 @@ export class Item {
 
   @UpdateDateColumn({ type: 'timestamp', name: 'updated_at' })
   updatedAt: Date;
-
-  @DeleteDateColumn({ type: 'timestamp', name: 'deleted_at' })
-  deletedAt: Date | null;
 }

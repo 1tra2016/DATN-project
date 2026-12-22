@@ -84,7 +84,10 @@ export class ItemsService {
       if (imagesUrl !== undefined) item.imagesUrl = imagesUrl ?? null;
       if (isRemain !== undefined) item.isRemain = isRemain;
       const saved = await manager.save(Item, item);
-      if (previous !== saved.isRemain) await enqueueAvailability(manager, saved.id, saved.isRemain);
+      if (previous !== saved.isRemain) {
+        const [[row]] = await manager.query('UPDATE items SET version = version + 1 WHERE id = $1 RETURNING version', [id]);
+        await enqueueAvailability(manager, id, saved.isRemain, Number(row.version));
+      }
       return saved;
     });
   }
@@ -93,12 +96,13 @@ export class ItemsService {
     return this.update(id, { isRemain: dto.isRemain });
   }
 
-  /**
-   * Soft-delete an item. The row stays in the database (for historical
-   * order references) but is excluded from all normal queries.
-   */
   async remove(id: number): Promise<void> {
-    await this.findById(id); 
-    await this.itemRepository.softDelete(id);
+    await this.database.transaction(async manager => {
+      const result = await manager.createQueryBuilder().delete().from(Item).where({ id }).returning('version').execute();
+      if (!result.affected) {
+        throw new NotFoundException({ message: 'Item not found', errorCode: ErrorCode.ITEM_NOT_FOUND });
+      }
+      await enqueueAvailability(manager, id, false, Number(result.raw[0].version) + 1);
+    });
   }
 }

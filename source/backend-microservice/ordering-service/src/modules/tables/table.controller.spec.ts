@@ -45,8 +45,8 @@ describe('TableController', () => {
       // Arrange
       const dto: CreateTableDto = { name: 'Bàn 01', capacity: 4 };
       const createdTable: Table = {
-        id: 'uuid-1234',
-        miniUuid: 'TB23U6A8QK',
+        id: 1234,
+        tableCode: 'TB23U6A8QK',
         name: 'Bàn 01',
         capacity: 4,
         status: TableStatus.AVAILABLE,
@@ -66,8 +66,8 @@ describe('TableController', () => {
     it('should return all tables in a success response', async () => {
       // Arrange
       const tables: Table[] = [
-        { id: 'uuid-1', miniUuid: 'TB23U6A8QK', name: 'Bàn 01', capacity: 2, status: TableStatus.AVAILABLE },
-        { id: 'uuid-2', miniUuid: 'TB23U6A8QJ', name: 'Bàn 02', capacity: 4, status: TableStatus.AVAILABLE },
+        { id: 1, tableCode: 'TB23U6A8QK', name: 'Bàn 01', capacity: 2, status: TableStatus.AVAILABLE },
+        { id: 2, tableCode: 'TB23U6A8QJ', name: 'Bàn 02', capacity: 4, status: TableStatus.AVAILABLE },
       ];
       serviceMock.findAll.mockResolvedValue(tables);
 
@@ -82,7 +82,7 @@ describe('TableController', () => {
     it('should return tables filtered by status in a success response', async () => {
       // Arrange
       const tables: Table[] = [
-        { id: 'uuid-1', name: 'Bàn 01', capacity: 2, status: TableStatus.AVAILABLE },
+        { id: 1, name: 'Bàn 01', capacity: 2, status: TableStatus.AVAILABLE },
       ];
       serviceMock.findAll.mockResolvedValue(tables);
 
@@ -97,11 +97,11 @@ describe('TableController', () => {
     describe('join', () => {
       it('should redirect to the customer app URL returned by the service', async () => {
         serviceMock.getJoinRedirectUrl.mockResolvedValue(
-          'http://localhost:5173/?tableId=uuid-123',
+          'http://localhost:5173/?tableCode=TB23U6A8QK',
         );
 
         await expect(controller.join('TB23U6A8QK')).resolves.toEqual({
-          url: 'http://localhost:5173/?tableId=uuid-123',
+          url: 'http://localhost:5173/?tableCode=TB23U6A8QK',
           statusCode: HttpStatus.FOUND,
         });
         expect(serviceMock.getJoinRedirectUrl).toHaveBeenCalledWith('TB23U6A8QK');
@@ -112,7 +112,7 @@ describe('TableController', () => {
   describe('findOne', () => {
     it('should return a table by id in a success response', async () => {
       // Arrange
-      const tableId = 'uuid-123';
+      const tableId = 123;
       const table: Table = {
         id: tableId,
         name: 'Bàn 01',
@@ -133,7 +133,7 @@ describe('TableController', () => {
   describe('update', () => {
     it('should update a table and return a success response', async () => {
       // Arrange
-      const tableId = 'uuid-123';
+      const tableId = 123;
       const dto: UpdateTableDto = { name: 'Bàn VIP 01', capacity: 6 };
       const updatedTable: Table = {
         id: tableId,
@@ -155,7 +155,7 @@ describe('TableController', () => {
   describe('remove', () => {
     it('should delete a table and return a success response', async () => {
       // Arrange
-      const tableId = 'uuid-123';
+      const tableId = 123;
       serviceMock.remove.mockResolvedValue(undefined);
 
       // Act
@@ -170,7 +170,7 @@ describe('TableController', () => {
   describe('toggleStatus', () => {
     it('should toggle status of a table and return a success response', async () => {
       // Arrange
-      const tableId = 'uuid-123';
+      const tableId = 123;
       const toggledTable: Table = {
         id: tableId,
         name: 'Bàn 01',
