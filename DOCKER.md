@@ -1,13 +1,14 @@
 # Docker deployment
 
-The root `docker-compose.yml` builds and runs the NestJS API, admin web, customer
-web, and their persistent PostgreSQL databases. The API and both web apps are
+The root `docker-compose.yml` includes the microservices stack from
+`source/backend-microservice/compose.yaml` and adds both web apps, the customer
+database and its migration job. Use Docker Compose 2.20.3 or newer. The API and both web apps are
 bound to `127.0.0.1` by default; terminate HTTPS and route public traffic through
 a reverse proxy on the host.
 
 ## Configure
 
-1. Copy `.env.example` to `.env`.
+1. Only for a new installation, copy `.env.example` to `.env`.
 2. Set the public HTTPS origins and API URL:
    - `PUBLIC_API_BASE_URL`: public API URL including `/api`.
    - `ADMIN_APP_URL` and `CUSTOMER_APP_URL`: public app origins.
@@ -24,9 +25,8 @@ a reverse proxy on the host.
      origins; use the same hostname in the browser URL, `VITE_API_BASE_URL`, and
      `CORS_ORIGIN`.
 3. Generate unique secrets and passwords. For example, use
-   `openssl rand -hex 32` for database passwords and JWT/Auth secrets. Set a
-   strong `SEED_ADMIN_PASSWORD`; it is used only when the backend database has
-   no users.
+   `openssl rand -hex 32` for database passwords and JWT/Auth secrets. Also set unique values for
+   both internal keys, RabbitMQ credentials and AUTH_SECRET.
 4. Configure payment, SMTP, and object-storage values if those features are
    enabled. Keep `.env` private and never commit it.
 
@@ -38,31 +38,24 @@ characters (hex is suitable) or percent-encode reserved characters.
 From the repository root:
 
 ```powershell
-Copy-Item .env.example .env
-# Edit .env and fill in the required values.
-docker compose config
+docker compose config --quiet
 docker compose up --build -d
-docker compose ps
-docker compose logs -f backend customer-migrate
+docker compose ps -a
+docker compose logs -f gateway identity catalog ordering payment customer-migrate
 ```
 
-The customer database migrations run once before the customer web starts. The
-backend seed is idempotent and runs when the API container starts. Host ports
-default to API `3000`, admin `3001`, and customer web `8080`; override the
-`*_PORT` values if needed.
+The gateway listens on host port 3000 by default. Admin uses 3001 and customer
+uses 8080. Both web servers call http://gateway/api inside Docker. Set API_PORT
+to change the gateway port (GATEWAY_PORT takes precedence). Rebuild both web
+images after changing public URLs.
 
-`docker compose down` stops and removes containers but preserves database
-volumes. `docker compose down -v` also deletes both databases and their data.
+The root project uses the root .env and the dant project name. Stop any
+standalone dant-ms stack using the same ports before starting it. Each project
+has separate volumes. Existing monolith and dant-ms data are not imported.
+PostgreSQL runs the service SQL scripts only on first initialization of empty
+volumes. The customer migration job should exit with code 0 before customer-web
+starts. Back up existing volumes before applying schema changes.
 
-## Production limitations
-
-This is a production-image Compose stack, not a complete managed production
-platform: configure TLS, DNS, firewalling, backups, monitoring, and secret
-management in your host/reverse proxy environment. The backend currently has
-TypeORM `synchronize: true` and no migration-based schema deployment; its
-schema may be changed automatically at startup. Do not use this setup against
-an existing production database until backend migrations and a reviewed
-backup/restore process are in place.
-
-The customer app uses its own PostgreSQL database and runs its checked-in
-Drizzle/framework release migrations before startup.
+Set SEED_ADMIN_EMAIL and SEED_ADMIN_PASSWORD (12+ characters) for the first OWNER.
+The identity-seed job skips existing owners, including disabled accounts.
+Changing the seed password does not reset an existing password.

@@ -26,8 +26,23 @@ services:
       retries: 10
   gateway:
     build: ./gateway
-    ports: ["127.0.0.1:${GATEWAY_PORT:-3000}:80"]
-    depends_on: [identity, catalog, ordering, payment, jaeger]
+    ports: ["${API_BIND_ADDRESS:-127.0.0.1}:${GATEWAY_PORT:-${API_PORT:-3000}}:80"]
+    depends_on:
+      identity:
+        condition: service_healthy
+      catalog:
+        condition: service_healthy
+      ordering:
+        condition: service_healthy
+      payment:
+        condition: service_healthy
+      jaeger:
+        condition: service_started
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1/api/docs-json"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
   identity-db:
     networks: [identity-storage]
     image: postgres:17-alpine
