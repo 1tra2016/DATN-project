@@ -68,6 +68,9 @@ function serviceConfig(name, apiPort, password) {
   const env = parseEnv(fs.readFileSync(path.join(cwd, '.env.example'), 'utf8'));
   for (const [key, value] of Object.entries(config)) env[key] = value;
   Object.assign(env, { LISTEN_HOST: host, DB_PORT: String(port), DB_PASS: password, PORT: String(apiPort), DB_SYNC: 'false', NODE_ENV: 'test' });
+  if (name !== 'identity') {
+    for (const key of ['JWT_ACCESS_PRIVATE_KEY_B64', 'JWT_REFRESH_SECRET', 'JWT_ACCESS_SECRET']) env[key] = undefined;
+  }
   return { cwd, env };
 }
 function configure() {
@@ -78,7 +81,7 @@ function configure() {
     const file = path.join(cwd, '.env');
     if (fs.existsSync(file)) continue;
     const content =
-      Object.entries(env)
+      Object.entries(env).filter(([, value]) => value !== undefined)
         .map(([key, value]) => key + '=' + JSON.stringify(value))
         .join('\n') + '\n';
     fs.writeFileSync(file, content, { flag: 'wx', mode: 0o600 });

@@ -16,7 +16,6 @@ for (const file of ['.env', 'catalog-service/.env', 'ordering-service/.env','pay
   if(file==='.env'||file.startsWith('catalog')||file.startsWith('ordering'))keys.INTERNAL_KEY=internalKey;
   if(!file.startsWith('catalog')) keys.PAYMENT_INTERNAL_KEY=paymentKey;
   if(file==='.env')keys.PAYMENT_DB_PASS=root.PAYMENT_DB_PASS||randomBytes(32).toString('hex');
-  if(file.startsWith('ordering'))keys.PAYMENT_URL='http://127.0.0.1:39104';
   if (!fs.existsSync(file)) continue;
   const env = parseEnv(fs.readFileSync(file, 'utf8'));
   const missing = Object.entries(keys).filter(([k]) => !env[k]);

@@ -31,12 +31,11 @@ import {
 const STATE_TRANSITIONS: Record<OrderStatus, OrderStatus[]> = {
   [OrderStatus.NEW]: [OrderStatus.PREPARING, OrderStatus.CANCEL],
   [OrderStatus.PREPARING]: [OrderStatus.SERVED, OrderStatus.CANCEL],
-  [OrderStatus.SERVED]: [OrderStatus.PAID, OrderStatus.CANCEL],
+  [OrderStatus.SERVED]: [OrderStatus.CANCEL],
   [OrderStatus.PAID]: [],
   [OrderStatus.CANCEL]: [],
 };
 
-import { HttpException, ServiceUnavailableException } from '@nestjs/common';
 import { type PaymentEvent,success } from '../../messaging/payment.contract.js';
 export interface Selection{
  id:string;tableCode?:string;tableId?:number;orderIds?:number[];trackingCodes?:string[];method:PaymentMethod;single?:boolean;
@@ -271,7 +270,7 @@ export class OrdersService {
   async updateStatus(
     id: number,
     dto: UpdateOrderStatusDto,
-    actor?: OrderCancellationActor, authorization?:string,
+    actor?: OrderCancellationActor,
   ): Promise<Order> {
     if (dto.status === OrderStatus.CANCEL) {
       if (!actor) {
@@ -295,16 +294,6 @@ export class OrdersService {
     }
 
 
-    if(dto.status===OrderStatus.PAID){
-      if(!dto.paymentMethod) throw new BadRequestException({message:'Payment method is required',errorCode:ErrorCode.VALIDATION_ERROR});
-      const response=await fetch(process.env.PAYMENT_URL+'/api/payments/checkout-orders',{
-        method:'POST',redirect:'error',headers:{'content-type':'application/json',authorization:authorization||''},
-        body:JSON.stringify({tableId:order.tableId,orderIds:[id],paymentMethod:dto.paymentMethod}),signal:AbortSignal.timeout(8000)
-      }).catch(()=>{throw new ServiceUnavailableException('Payment service unavailable')});
-      const result=await response.json();
-      if(!response.ok) throw new HttpException(result,response.status);
-      return result.data[0];
-    }
     const savedOrder=await this.dataSource.transaction(async manager=>{
       const current=await manager.findOne(Order,{where:{id},lock:{mode:'pessimistic_write'}});
       if(!current||!STATE_TRANSITIONS[current.status].includes(dto.status)) throw new ConflictException('Order state changed');

@@ -2,7 +2,7 @@ import { BadRequestException, forwardRef, Inject, Injectable, Logger, NotFoundEx
 import { ConfigService } from '@nestjs/config';
 import { JwtService } from '@nestjs/jwt';
 import * as bcrypt from 'bcryptjs';
-import { randomUUID } from 'crypto';
+import { createHash, randomUUID } from 'crypto';
 import { UsersService } from '@modules/users/users.service.js';
 import { MailService } from '@modules/mail/mail.service.js';
 import type { IRefreshTokenRepository } from './repositories/refresh-token.repository.interface.js';
@@ -72,7 +72,7 @@ export class AuthService {
       });
     }
 
-    const isTokenValid = await bcrypt.compare(refreshToken, storedToken.tokenHash);
+    const isTokenValid = await bcrypt.compare(createHash('sha256').update(refreshToken).digest('hex'), storedToken.tokenHash);
     if (!isTokenValid) {
       throw new UnauthorizedException({
         message: 'Invalid refresh token',
@@ -141,31 +141,35 @@ export class AuthService {
     const payload: IJwtPayload = {
       sub: user.id,
       role: user.role,
+      fullName: user.fullName,
     };
 
-    const accessExpiration = this.configService.get<string>('jwt.accessExpiration');
     const refreshExpiration = this.configService.get<string>('jwt.refreshExpiration');
 
     // Sign access token
     const accessToken = this.jwtService.sign(
       { ...payload },
       {
-        secret: this.configService.get<string>('jwt.accessSecret'),
-        expiresIn: accessExpiration as any,
+        privateKey: this.configService.getOrThrow<string>('jwt.accessPrivateKey'),
+        algorithm: 'RS256',
+        issuer: 'identity-service',
+        audience: 'restaurant-api',
+        expiresIn: '15m',
       },
     );
 
     // Sign refresh token
     const refreshToken = this.jwtService.sign(
-      { ...payload },
+      { sub: user.id, jti: randomUUID() },
       {
+        algorithm: 'HS256',
         secret: this.configService.get<string>('jwt.refreshSecret'),
         expiresIn: refreshExpiration as any,
       },
     );
 
     // Hash the refresh token before storing in DB
-    const tokenHash = await bcrypt.hash(refreshToken, 10);
+    const tokenHash = await bcrypt.hash(createHash('sha256').update(refreshToken).digest('hex'), 10);
 
     // Calculate expiry date for DB record
     const expiredAt = this.calculateExpiryDate(String(refreshExpiration));
@@ -188,9 +192,10 @@ export class AuthService {
    *
    * @throws UnauthorizedException if signature is invalid or token is expired
    */
-  private verifyRefreshToken(refreshToken: string): IJwtPayload {
+  private verifyRefreshToken(refreshToken: string): Pick<IJwtPayload, 'sub'> {
     try {
-      return this.jwtService.verify<IJwtPayload>(refreshToken, {
+      return this.jwtService.verify<Pick<IJwtPayload, 'sub'>>(refreshToken, {
+        algorithms: ['HS256'],
         secret: this.configService.get<string>('jwt.refreshSecret'),
       });
     } catch {

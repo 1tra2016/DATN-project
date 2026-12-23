@@ -15,7 +15,7 @@ import { RealtimeModule } from './modules/realtime/realtime.module.js';
 
 function validateConnections(env: Record<string, string>) {
   if (!env.INTERNAL_KEY || env.INTERNAL_KEY.length < 32) throw new Error('INTERNAL_KEY requires at least 32 characters');
-  for (const name of ['IDENTITY_URL', 'CATALOG_URL']) {
+  for (const name of ['CATALOG_URL']) {
     if (!env[name] || !['http:', 'https:'].includes(new URL(env[name]).protocol)) throw new Error('Invalid ' + name);
   }
   if (!env.PAYMENT_INTERNAL_KEY || env.PAYMENT_INTERNAL_KEY.length<32) throw Error('Missing PAYMENT_INTERNAL_KEY');

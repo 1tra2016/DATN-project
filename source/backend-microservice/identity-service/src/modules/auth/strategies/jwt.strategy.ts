@@ -1,4 +1,5 @@
 import { Injectable, UnauthorizedException } from '@nestjs/common';
+import { createPublicKey } from 'node:crypto';
 import { ConfigService } from '@nestjs/config';
 import { PassportStrategy } from '@nestjs/passport';
 import { ExtractJwt, Strategy } from 'passport-jwt';
@@ -11,7 +12,7 @@ import { ErrorCode } from '@common/error-codes.js';
  *
  * How it works:
  * 1. Extracts JWT from the Authorization header (Bearer scheme)
- * 2. Verifies the token signature using JWT_ACCESS_SECRET
+ * 2. Verifies the token signature using the RSA public key
  * 3. Calls validate() with the decoded payload
  * 4. validate() looks up the user in DB and checks if account is active
  * 5. The returned user object is attached to request.user
@@ -24,19 +25,28 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
     private readonly configService: ConfigService,
     private readonly usersService: UsersService,
   ) {
-    const accessSecret = configService.get<string>('jwt.accessSecret');
-    if (!accessSecret) {
-      throw new Error('JWT_ACCESS_SECRET is not configured');
+    const publicKey = configService.getOrThrow<string>('jwt.accessPublicKey');
+    const privateKey = configService.getOrThrow<string>('jwt.accessPrivateKey');
+    if (!privateKey.includes('BEGIN PRIVATE KEY') || !publicKey.includes('BEGIN PUBLIC KEY') ||
+        !createPublicKey(privateKey).equals(createPublicKey(publicKey)) ||
+        createPublicKey(publicKey).asymmetricKeyType !== 'rsa') {
+      throw new Error('Expected a matching RSA access token key pair');
     }
 
     super({
       jwtFromRequest: ExtractJwt.fromAuthHeaderAsBearerToken(),
       ignoreExpiration: false,
-      secretOrKey: accessSecret,
+      secretOrKey: publicKey,
+      algorithms: ['RS256'],
+      issuer: 'identity-service',
+      audience: 'restaurant-api',
     });
   }
 
   async validate(payload: IJwtPayload) {
+    if (!Number.isSafeInteger(payload.sub) || !Number.isSafeInteger(payload.exp)) {
+      throw new UnauthorizedException();
+    }
     const user = await this.usersService.findById(payload.sub);
 
     if (!user) {

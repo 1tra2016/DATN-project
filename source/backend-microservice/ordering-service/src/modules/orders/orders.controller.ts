@@ -1,4 +1,3 @@
-import {Req} from '@nestjs/common';
 import {
   Controller, Get, Post, Patch, Param, Body, Query,
   HttpCode, HttpStatus, ParseIntPipe,
@@ -153,12 +152,12 @@ export class OrdersController {
   async updateStatus(
     @Param('id', ParseIntPipe) id: number,
     @Body() dto: UpdateOrderStatusDto,
-    @CurrentUser() user: User,@Req() request:{headers:{authorization?:string}},
+    @CurrentUser() user: User,
   ) {
     const order = await this.ordersService.updateStatus(id, dto, {
       id: user.id,
       fullName: user.fullName,
-    },request.headers.authorization);
+    });
     return ApiResponseDto.success(order, 'Order status updated');
   }
 }

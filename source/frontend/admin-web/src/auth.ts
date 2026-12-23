@@ -16,7 +16,7 @@ function decodeExpiry(jwt: string): number {
 
 // Gọi lại /auth/refresh phía server. Vì đây là request server-to-server (không phải browser),
 // refreshToken (httpOnly cookie backend set) phải được tự đính vào header Cookie thủ công.
-async function refreshAccessToken(refreshToken: string) {
+async function requestNewTokens(refreshToken: string) {
   const res = await fetch(`${API}/auth/refresh`, {
     method: 'POST',
     headers: { Cookie: `refreshToken=${refreshToken}` },
@@ -27,7 +27,18 @@ async function refreshAccessToken(refreshToken: string) {
   const newRefreshToken = setCookie?.match(/refreshToken=([^;]+)/)?.[1] ?? refreshToken;
   const accessToken = (await res.json()).data.accessToken as string;
 
-  return { accessToken, accessTokenExpires: decodeExpiry(accessToken), refreshToken: newRefreshToken };
+  const { role, fullName } = JSON.parse(Buffer.from(accessToken.split('.')[1], 'base64url').toString());
+  return { accessToken, accessTokenExpires: decodeExpiry(accessToken), refreshToken: newRefreshToken, role, fullName };
+}
+
+// Concurrent Auth.js callbacks for one session must share the same refresh rotation.
+const pending = new Map<string, ReturnType<typeof requestNewTokens>>();
+function refreshAccessToken(refreshToken: string) {
+  const existing = pending.get(refreshToken);
+  if (existing) return existing;
+  const request = requestNewTokens(refreshToken).finally(() => pending.delete(refreshToken));
+  pending.set(refreshToken, request);
+  return request;
 }
 
 /**
@@ -108,6 +119,8 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
         token.accessToken = refreshed.accessToken;
         token.accessTokenExpires = refreshed.accessTokenExpires;
         token.refreshToken = refreshed.refreshToken;
+        token.role = refreshed.role;
+        token.name = refreshed.fullName;
         delete token.error;
       } catch {
         token.error = 'RefreshAccessTokenError';
@@ -116,6 +129,7 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
     },
     // Expose ra session để server/client đọc được role + token + lỗi refresh (nếu có).
     session({ session, token }) {
+      if (token.name) session.user.name = token.name;
       if (token.role) session.user.role = token.role as string;
       if (token.accessToken) session.accessToken = token.accessToken as string;
       if (token.error) session.error = token.error as string;

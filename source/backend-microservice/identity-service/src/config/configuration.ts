@@ -12,9 +12,9 @@ export default () => ({
     ssl: process.env.DB_SSL === 'true',
   },
   jwt: {
-    accessSecret: process.env.JWT_ACCESS_SECRET,
+    accessPrivateKey: Buffer.from(process.env.JWT_ACCESS_PRIVATE_KEY_B64 || '', 'base64').toString(),
+    accessPublicKey: Buffer.from(process.env.JWT_ACCESS_PUBLIC_KEY_B64 || '', 'base64').toString(),
     refreshSecret: process.env.JWT_REFRESH_SECRET,
-    accessExpiration: process.env.JWT_ACCESS_EXPIRATION,
     refreshExpiration: process.env.JWT_REFRESH_EXPIRATION,
   },
   mail: {

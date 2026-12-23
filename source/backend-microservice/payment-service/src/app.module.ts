@@ -11,7 +11,7 @@ import { ProfileGuard } from './profile.guard.js';
 import { PaymentsModule } from './modules/payments/payments.module.js';
 function validateConnections(env: Record<string, string>) {
   if (!env.PAYMENT_INTERNAL_KEY || env.PAYMENT_INTERNAL_KEY.length < 32) throw new Error('PAYMENT_INTERNAL_KEY requires at least 32 characters');
-  for (const name of ['IDENTITY_URL', 'ORDERING_URL']) {
+  for (const name of ['ORDERING_URL']) {
     if (!env[name] || !['http:', 'https:'].includes(new URL(env[name]).protocol)) throw new Error('Invalid ' + name);
   }
   return env;

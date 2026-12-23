@@ -30,9 +30,8 @@ async function main() {
     DB_SYNC: 'false',
     EXPORT_OPENAPI: process.env.TRACE_TEST_JAEGER ? 'false' : 'true',
     NODE_ENV: 'test',
-    JWT_ACCESS_SECRET: randomUUID(),
+    ...require('../scripts/access-keys.cjs').generateKeys(),
     JWT_REFRESH_SECRET: randomUUID(),
-    JWT_ACCESS_EXPIRATION: '15m',
     JWT_REFRESH_EXPIRATION: '7d',
     S3_ENDPOINT: 'http://localhost:9000',
     S3_REGION: 'test',
@@ -67,7 +66,7 @@ async function main() {
   async function launch(name) {
     const i = ['identity', 'catalog', 'ordering', 'payment'].indexOf(name);
     const child = spawn(process.execPath, [name + '-service/dist/main.js'], {
-      env: { ...env, PORT: String(49101 + i), DB_NAME: databases[name].database },
+      env: { ...env, ...(name === 'identity' ? {} : { JWT_ACCESS_PRIVATE_KEY_B64: undefined, JWT_REFRESH_SECRET: undefined }), PORT: String(49101 + i), DB_NAME: databases[name].database },
       stdio: ['ignore', 'pipe', 'inherit'],
     });
     child.stdout.on('data', (buf) => {
@@ -202,16 +201,21 @@ async function main() {
     console.log('PASS table code, redirect, order, reservation and VNPay callback URL');
     return;
   }
-  for (const status of ['PREPARING', 'SERVED', 'PAID']) {
+  for (const status of ['PREPARING', 'SERVED']) {
     const result = await call(
       env.ORDERING_URL + '/api/orders/' + order.id + '/status',
-      status === 'PAID' ? { status, paymentMethod: 'CASH' } : { status },
+      { status },
       headers,
       200,
       'PATCH',
     );
     assert.equal(result.status, status);
   }
+  await call(env.ORDERING_URL + '/api/orders/' + order.id + '/status',
+    { status: 'PAID' }, headers, 400, 'PATCH');
+  const paid = await call(env.PAYMENT_URL + '/api/payments/checkout-orders',
+    { tableId, orderIds: [order.id], paymentMethod: 'CASH' }, headers);
+  assert.equal(paid[0].status, 'PAID');
   assert.equal((await ordering.query('select status from tables')).rows[0].status, 'AVAILABLE');
   assert.equal((await call(env.ORDERING_URL + '/api/reports/bestsellers', undefined, headers))[0].itemName, 'Tea');
   const next = await call(env.ORDERING_URL + '/api/orders', body, {}, 201);
@@ -240,9 +244,12 @@ async function main() {
   const sales = await call(env.ORDERING_URL + '/api/reports/bestsellers', undefined, headers);
   assert.ok(sales.some(row => row.itemName === 'Tea'));
   await identity.query("update users set role='STAFF'");
-  await call(env.CATALOG_URL + '/api/items', undefined, headers, 403);
+  const staff = await call(env.IDENTITY_URL + '/api/auth/login', { email: 'test@example.org', password });
+  await call(env.CATALOG_URL + '/api/items', undefined, { authorization: 'Bearer ' + staff.accessToken }, 403);
   await identity.query('update users set is_active=false');
-  await call(env.ORDERING_URL + '/api/orders', undefined, headers, 401);
+  await call(env.IDENTITY_URL + '/api/auth/profile', undefined, headers, 401);
+  // Local authorization uses the signed snapshot until expiry.
+  await call(env.ORDERING_URL + '/api/orders', undefined, headers, 200);
   children[1].kill();
   await wait(300);
   await call(env.ORDERING_URL + '/api/orders', body, {}, 503);

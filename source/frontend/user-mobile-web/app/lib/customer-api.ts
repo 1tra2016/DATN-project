@@ -105,7 +105,7 @@ async function requestApi<S extends z.ZodType>(
     if (
       path === "payments/customer/checkout" &&
       response.status === 409 &&
-      message === "Resolve the pending cancellation request before accepting payment"
+      message === "Đơn hàng đang có yêu cầu hủy. Vui lòng liên hệ quầy thu ngân để được hỗ trợ."
     ) {
       throw new Error(
         "Đơn hàng đang có yêu cầu hủy. Vui lòng liên hệ quầy thu ngân để được hỗ trợ.",

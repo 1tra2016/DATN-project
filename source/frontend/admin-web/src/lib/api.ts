@@ -44,7 +44,20 @@ export class ApiError extends Error {
   }
 }
 
-async function request<T>(path: string, options: Options = {}): Promise<T> {
+let sessionRefresh: Promise<string | undefined> | undefined;
+function currentToken() {
+  sessionRefresh ??= import('next-auth/react')
+    .then(({ getSession }) => getSession())
+    .then(session => session?.error ? undefined : session?.accessToken)
+    .finally(() => { sessionRefresh = undefined; });
+  return sessionRefresh;
+}
+
+function subject(jwt: string) {
+  return JSON.parse(atob(jwt.split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))).sub;
+}
+
+async function request<T>(path: string, options: Options = {}, retry = true): Promise<T> {
   const { token, body, headers, method = 'GET', ...rest } = options;
 
   const res = await fetch(`${API_BASE_URL}${path}`, {
@@ -58,6 +71,15 @@ async function request<T>(path: string, options: Options = {}): Promise<T> {
     credentials: 'include', // gửi kèm cookie (Auth.js session) — tương đương withCredentials
     ...(body !== undefined ? { body: JSON.stringify(body) } : {}),
   });
+
+  // A suspended tab may miss proactive refresh. Retry only for the same account.
+  if (retry && token && res.status === 401 && typeof window !== 'undefined') {
+    const fresh = await currentToken();
+    if (fresh && fresh !== token) {
+      if (subject(fresh) !== subject(token)) throw new ApiError('Session changed', 401);
+      return request<T>(path, { ...options, token: fresh }, false);
+    }
+  }
 
   if (!res.ok) {
     let message = res.statusText;

@@ -399,12 +399,12 @@ describe('OrdersService', () => {
       expect(result.status).toBe(OrderStatus.SERVED);
     });
 
-    it('should reject PAID without paymentMethod', async () => {
+    it('should reject direct SERVED to PAID even with a payment method', async () => {
       const order = makeOrder({ status: OrderStatus.SERVED });
       orderRepo.findById.mockResolvedValue(order);
 
       await expect(
-        service.updateStatus(1, { status: OrderStatus.PAID }),
+        service.updateStatus(1, { ...{ paymentMethod: PaymentMethod.CASH }, status: OrderStatus.PAID }),
       ).rejects.toThrow(BadRequestException);
     });
 
