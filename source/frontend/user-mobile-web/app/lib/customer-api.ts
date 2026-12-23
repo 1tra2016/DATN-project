@@ -101,7 +101,17 @@ async function requestApi<S extends z.ZodType>(
   }
 
   if (!response.ok) {
-    throw new Error(getResponseMessage(body, response.status));
+    const message = getResponseMessage(body, response.status);
+    if (
+      path === "payments/customer/checkout" &&
+      response.status === 409 &&
+      message === "Resolve the pending cancellation request before accepting payment"
+    ) {
+      throw new Error(
+        "Đơn hàng đang có yêu cầu hủy. Vui lòng liên hệ quầy thu ngân để được hỗ trợ.",
+      );
+    }
+    throw new Error(message);
   }
 
   const parsed = schema.safeParse(body);

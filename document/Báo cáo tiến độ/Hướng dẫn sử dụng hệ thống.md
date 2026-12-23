@@ -24,7 +24,7 @@ Hệ thống gồm hai ứng dụng: ứng dụng quản trị dành cho Owner/S
 | Vai trò | Email | Mật khẩu | Mục đích |
 |---|---|---|---|
 | Owner | `owner@restaurant.com` | `Owner@123` | Quản lý toàn bộ hệ thống |
-| Staff | `duongvantra2004@gmail.com` | `Test@123` | Xử lý trạng thái đơn |
+
 
 Thực tế có thể đăng nhập vai trò Owner và chọn "vào màn hình nhân viên" (ở góc phía trên ban trái màn hình)
 Khách hàng không cần đăng nhập. Ứng dụng khách được sử dụng theo chế độ khách.

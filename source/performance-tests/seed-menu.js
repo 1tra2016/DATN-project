@@ -26,6 +26,9 @@ const CATEGORY_SEEDS = [
     name: 'Bánh ngọt',
     description: 'Bánh ngọt phục vụ cùng đồ uống',
   },
+  { name: 'Sinh tố', 
+    description: 'Sinh tố trái cây' 
+  },
 ];
 
 const ITEM_SEEDS = [
@@ -106,6 +109,18 @@ const ITEM_SEEDS = [
     name: 'Croissant bơ',
     price: 35000,
     description: 'Croissant bơ giòn xốp',
+  },
+  {
+    category: 'Sinh tố',
+    name: 'Sinh tố xoài',
+    price: 40000,
+    description: 'Sinh tố xoài thơm ngon',
+  },
+  {
+    category: 'Sinh tố',
+    name: 'Sinh tố bơ',
+    price: 42000,
+    description: 'Sinh tố bơ béo ngậy',
   },
 ];
 
@@ -231,7 +246,33 @@ export function setup() {
     existingItemNames.add(normalizedName(seed.name));
     createdItems.push(created.name);
   }
+  
+  const tables = expectEnvelope(
+    http.get(`${API_URL}/tables`, jsonParams(token, 'seed_tables_list')),
+    200,
+    'list tables',
+  );
 
+  if (!Array.isArray(tables)) {
+    fail('GET /api/tables did not return an array.');
+  }
+
+  const existingTables = new Set(tables.map((table) => normalizedName(table.name)));
+
+  for (let i = 1; i <= 5; i++) {
+    const name = `Bàn ${String(i).padStart(2, '0')}`;
+    if (existingTables.has(normalizedName(name))) continue;
+
+    expectEnvelope(
+      http.post(
+        `${API_URL}/tables`,
+        JSON.stringify({ name, capacity: 4 }),
+        jsonParams(token, 'seed_table_create'),
+      ),
+      201,
+      `create table ${name}`,
+    );
+  }
   const summary = {
     createdCategories,
     createdItems,

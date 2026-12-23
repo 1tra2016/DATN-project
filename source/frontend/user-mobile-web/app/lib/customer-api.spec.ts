@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { createCustomerOrder, listActiveTableOrders, releaseCheckout } from "./customer-api";
+import { createCustomerOrder, createCustomerPayment, listActiveTableOrders, releaseCheckout } from "./customer-api";
 
 afterEach(() => {
   vi.unstubAllEnvs();
@@ -8,6 +8,38 @@ afterEach(() => {
 });
 
 describe("customer API client", () => {
+  it("explains a pending cancellation when customer payment is blocked", async () => {
+    vi.stubEnv("VITE_API_BASE_URL", "https://api.example.test/api");
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(Response.json({
+      success: false,
+      errorCode: "INVALID_ORDER_STATUS_TRANSITION",
+      message: "Resolve the pending cancellation request before accepting payment",
+    }, { status: 409 })));
+
+    await expect(createCustomerPayment({
+      tableCode: "TB23U6A8QK",
+      trackingCodes: ["order-1"],
+      provider: "STRIPE",
+    })).rejects.toThrow(
+      "Đơn hàng đang có yêu cầu hủy. Vui lòng liên hệ quầy thu ngân để được hỗ trợ.",
+    );
+  });
+
+  it("preserves other checkout errors", async () => {
+    vi.stubEnv("VITE_API_BASE_URL", "https://api.example.test/api");
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(Response.json({
+      success: false,
+      errorCode: "INVALID_ORDER_STATUS_TRANSITION",
+      message: "Order is not payable",
+    }, { status: 409 })));
+
+    await expect(createCustomerPayment({
+      tableCode: "TB23U6A8QK",
+      trackingCodes: ["order-1"],
+      provider: "VNPAY",
+    })).rejects.toThrow("Order is not payable");
+  });
+
   it("requires release confirmation and sends the cancellation token only in the body", async () => {
     vi.stubEnv("VITE_API_BASE_URL", "https://api.example.test/api");
     const request = vi.fn<typeof fetch>()
