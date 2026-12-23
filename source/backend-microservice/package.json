@@ -14,8 +14,7 @@
     "broker:init": "node scripts/broker-init.cjs",
     "broker:up": "docker compose up -d --wait rabbitmq",
     "broker:stop": "docker compose stop rabbitmq",
-    "test:events": "node test/smoke.cjs --events",
-    "dlq:replay": "node scripts/replay.cjs"
+    "test:events": "node test/smoke.cjs --events"
   },
   "devDependencies": {
     "amqplib": "0.10.9",

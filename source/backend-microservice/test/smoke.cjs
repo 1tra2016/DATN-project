@@ -60,6 +60,7 @@ async function main() {
     if (name === 'catalog') await databases[name].query(fs.readFileSync('catalog-service/migrations/005-restrict-category-delete.sql', 'utf8'));
     if (name === 'catalog') await databases[name].query(fs.readFileSync('catalog-service/migrations/006-hard-delete-items.sql', 'utf8'));
     if (name === 'catalog') await databases[name].query(fs.readFileSync('catalog-service/migrations/007-inline-item-version.sql', 'utf8'));
+    if (['catalog', 'ordering'].includes(name)) await databases[name].query(fs.readFileSync(name + '-service/migrations/010-direct-menu.sql', 'utf8'));
     if (['ordering','payment'].includes(name)) await databases[name].query(fs.readFileSync(name+'-service/migrations/008-table-code.sql','utf8'));
     if (['ordering','payment'].includes(name)) await databases[name].query(fs.readFileSync(name+'-service/migrations/009-transfer.sql','utf8'));
   }
@@ -89,10 +90,9 @@ async function main() {
   const { identity, catalog, ordering } = databases;
   const owned = {
     identity: ['users', 'refresh_tokens', 'reset_password_tokens'],
-    catalog: ['categories', 'items', 'outbox_events'],
+    catalog: ['categories', 'items'],
     ordering: [
       'processed_events',
-      'item_availability',
       'order_items',
       'orders',
       'tables',
@@ -229,7 +229,7 @@ async function main() {
   assert.equal(cancelled.status, 'CANCEL');
   assert.equal((await ordering.query('select status from tables')).rows[0].status, 'AVAILABLE');
   await call(env.CATALOG_URL + '/api/items', undefined, headers);
-  if (process.argv.includes('--events')) await require('./events.cjs')({ env, headers, call, catalog, ordering, launch, children });
+  if (process.argv.includes('--events')) await require('./events.cjs')({ env, headers, call });
   await require('./payments.cjs')({env,headers,call,ordering,payment:databases.payment,launch,children,body,tableId});
   const countBefore=(await ordering.query('select * from orders')).rowCount;
   await catalog.query("update items set is_remain=false, name='New tea', price=30000");

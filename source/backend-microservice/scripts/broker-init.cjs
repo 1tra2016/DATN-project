@@ -12,7 +12,7 @@ for (const k of Object.keys(values)) if (root[k]) values[k] = root[k];
 const internalKey=root.INTERNAL_KEY||randomBytes(32).toString('hex');
 const paymentKey=root.PAYMENT_INTERNAL_KEY||randomBytes(32).toString('hex');
 for (const file of ['.env', 'catalog-service/.env', 'ordering-service/.env','payment-service/.env']) {
-  const keys={...values};
+  const keys=file.startsWith('catalog') ? {} : {...values};
   if(file==='.env'||file.startsWith('catalog')||file.startsWith('ordering'))keys.INTERNAL_KEY=internalKey;
   if(!file.startsWith('catalog')) keys.PAYMENT_INTERNAL_KEY=paymentKey;
   if(file==='.env')keys.PAYMENT_DB_PASS=root.PAYMENT_DB_PASS||randomBytes(32).toString('hex');

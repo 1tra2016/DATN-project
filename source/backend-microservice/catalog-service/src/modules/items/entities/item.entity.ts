@@ -21,9 +21,6 @@ export class Item {
   @Column({ type: 'boolean', default: true, name: 'is_remain' })
   isRemain: boolean;
 
-  @Column({ type: 'bigint', default: 0, select: false })
-  version: string;
-
   @Column({ name: 'category_id', nullable: true })
   categoryId: number | null;
 

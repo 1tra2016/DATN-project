@@ -14,8 +14,9 @@ Mỗi thư mục dưới đây là một project riêng. NestJS khởi động t
 | Tiến trình | API sau tiền tố /api | Dữ liệu sở hữu |
 |---|---|---|
 | identity | auth, users | Người dùng, refresh token, mã đặt lại mật khẩu. Gửi OTP qua SMTP. |
-| catalog | categories, items, customer/items, uploads | Danh mục, món, metadata ảnh và cấp URL tải lên S3. |
-| ordering | tables, orders, customer/tables, payments, reports | Bàn, đơn, dòng món, yêu cầu hủy và giao dịch. Phát Socket.IO tại namespace /orders. |
+| catalog | categories, items, customer/items, uploads | Danh mục, món, ảnh và thông báo tình trạng món trên /socket.io/menu/. |
+| ordering | tables, orders, customer/tables, reports | Bàn, đơn, dòng món, yêu cầu hủy và giữ chỗ. Phát Socket.IO tại namespace /orders. |
+| payment | payments | Giao dịch, khoản thu và đối soát. |
 
 Nginx chuyển tiếp qua một cổng ở 127.0.0.1, giữ URL, cookie và nội dung webhook. Đường dẫn nội bộ không nằm trong danh sách chuyển tiếp. Các mạng lưu trữ tách biệt. Mỗi backend chỉ kết nối mạng của database mình sở hữu. Gateway dùng bản OpenAPI lưu trong gateway/openapi.json để phục vụ Swagger UI chung.
 
@@ -90,8 +91,8 @@ Trước khi chạy npm start trên máy mới, sao chép .env.example của pro
 - Identity ký access token RS256 có thời hạn 15 phút, gồm sub, role và fullName. Catalog, Ordering và Payment kiểm tra chữ ký, thời hạn, issuer và audience tại chỗ rồi áp dụng RolesGuard. Quyền đã cấp có thể còn hiệu lực tối đa 15 phút sau khi khóa tài khoản hoặc đổi vai trò. Identity kiểm tra tài khoản khi làm mới phiên.
 - Khi nâng cấp, chạy node scripts/access-keys.cjs từ thư mục backend trước khi khởi động lại các service. Script giữ lại cặp khóa hiện có hoặc tạo cặp RSA mới trong .env. Chỉ Identity nhận JWT_ACCESS_PRIVATE_KEY_B64 và JWT_REFRESH_SECRET. Các service khác chỉ nhận JWT_ACCESS_PUBLIC_KEY_B64. Không đưa .env vào Git. Người dùng cần đăng nhập lại sau khi chuyển đổi.
 - Ordering gọi POST /api/internal/items một lần cho các mã món khác nhau trước khi ghi đơn. Khoảng chờ tối đa là 3 giây. Catalog không sẵn sàng thì yêu cầu thất bại trước khi ghi. Thông tin món được lưu vào order_items.item_snapshot dưới dạng JSONB để đọc lịch sử và tính báo cáo mà không JOIN qua database. Giá trị item trong chi tiết đơn phản ánh thời điểm đặt. Sau khi đổi tên món, báo cáo lấy tên từ dòng có mã đơn lớn nhất trong nhóm. POST tạo đơn giữ cấu trúc dòng món cũ.
-- Catalog ghi outbox khi trạng thái món thay đổi. Ordering nhận sự kiện qua RabbitMQ và phát Socket.IO. Khi kết nối lại, client cần tải lại thực đơn qua REST. API nội bộ lấy món vẫn yêu cầu X-Internal-Key.
-- Thanh toán và báo cáo còn thuộc Ordering. Khi tách Payment cần di chuyển quyền sở hữu payment_transactions và bảng liên kết, thay quan hệ ORM bằng mã đơn, chống xử lý webhook trùng, lưu sự kiện cùng giao dịch bằng outbox và đối soát trạng thái chờ. Không cho Payment ghi trực tiếp bảng orders hoặc tables.
+- Catalog phát trực tiếp thông báo tình trạng món qua Socket.IO sau khi giao dịch hoàn tất. Hai giao diện tải lại thực đơn qua REST khi nhận thông báo hoặc kết nối lại. Ordering kiểm tra món qua API nội bộ dùng X-Internal-Key khi lập đơn.
+- Payment phát kết quả thanh toán qua RabbitMQ. Ordering kiểm tra giữ chỗ và áp dụng kết quả trong giao dịch cục bộ.
 
 ## Kiểm thử
 

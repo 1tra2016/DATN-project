@@ -49,7 +49,7 @@ const gateway = http.createServer((req, res) => {
     res.setHeader('content-type', url.endsWith('json') ? 'application/json' : 'text/html');
     return res.end(fs.readFileSync(files[url]));
   }
-  const service = /^\/api\/?$|^\/socket\.io\/|^\/api\/docs\//.test(url) ? 'ordering' : routes.find(([re]) => re.test(url))?.[1];
+  const service = url.startsWith('/socket.io/menu/') ? 'catalog' : /^\/api\/?$|^\/socket\.io\/|^\/api\/docs\//.test(url) ? 'ordering' : routes.find(([re]) => re.test(url))?.[1];
   if (!service) {
     res.writeHead(404);
     return res.end();
@@ -59,7 +59,7 @@ const gateway = http.createServer((req, res) => {
 gateway.on('upgrade', (req, socket, head) => {
   if (!req.url.startsWith('/socket.io/')) return socket.destroy();
   delete req.headers['x-internal-key']; delete req.headers['x-payment-key'];
-  proxy.ws(req, socket, head, { target: target('ordering') });
+  proxy.ws(req, socket, head, { target: target(req.url.startsWith('/socket.io/menu/') ? 'catalog' : 'ordering') });
 });
 gateway.on('error', fail);
 const infraOnly = process.argv.includes('--infra');
@@ -68,6 +68,9 @@ function serviceConfig(name, apiPort, password) {
   const env = parseEnv(fs.readFileSync(path.join(cwd, '.env.example'), 'utf8'));
   for (const [key, value] of Object.entries(config)) env[key] = value;
   Object.assign(env, { LISTEN_HOST: host, DB_PORT: String(port), DB_PASS: password, PORT: String(apiPort), DB_SYNC: 'false', NODE_ENV: 'test' });
+  if (name === 'catalog') {
+    for (const key of Object.keys(env)) if (key.startsWith('RABBITMQ_')) env[key] = undefined;
+  }
   if (name !== 'identity') {
     for (const key of ['JWT_ACCESS_PRIVATE_KEY_B64', 'JWT_REFRESH_SECRET', 'JWT_ACCESS_SECRET']) env[key] = undefined;
   }
@@ -124,6 +127,7 @@ async function main() {
     if (name === 'catalog') await db.query(fs.readFileSync('catalog-service/migrations/005-restrict-category-delete.sql', 'utf8'));
     if (name === 'catalog') await db.query(fs.readFileSync('catalog-service/migrations/006-hard-delete-items.sql', 'utf8'));
     if (name === 'catalog') await db.query(fs.readFileSync('catalog-service/migrations/007-inline-item-version.sql', 'utf8'));
+    if (['catalog', 'ordering'].includes(name)) await db.query(fs.readFileSync(name + '-service/migrations/010-direct-menu.sql', 'utf8'));
     if (['ordering','payment'].includes(name)) await db.query(fs.readFileSync(name+'-service/migrations/008-table-code.sql','utf8'));
     if (['ordering','payment'].includes(name)) await db.query(fs.readFileSync(name+'-service/migrations/009-transfer.sql','utf8'));
     await db.end();

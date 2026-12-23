@@ -104,7 +104,7 @@ services:
       timeout: 3s
       retries: 20
   catalog:
-    networks: [default, messaging, catalog-storage]
+    networks: [default, catalog-storage]
     healthcheck:
       test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/api/docs-json').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
       interval: 15s
@@ -115,10 +115,6 @@ services:
       catalog-db:
         condition: service_healthy
     environment:
-      RABBITMQ_HOST: rabbitmq
-      RABBITMQ_PORT: "5672"
-      RABBITMQ_USER: "${RABBITMQ_USER}"
-      RABBITMQ_PASSWORD: "${RABBITMQ_PASSWORD}"
       <<: *tracing
       DB_HOST: catalog-db
       DB_USER: catalog

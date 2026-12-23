@@ -1,9 +1,7 @@
 const assert = require('node:assert/strict');
 const fs=require('node:fs');
-const contract=name=>fs.readFileSync(name+'-service/src/messaging/availability.contract.ts','utf8').replace(/\r/g,'');
 const paymentContract=name=>fs.readFileSync(name+'-service/src/messaging/payment.contract.ts','utf8').replace(/\r/g,'');
 assert.equal(paymentContract('payment'),paymentContract('ordering'));
-assert.equal(contract('catalog'),contract('ordering'));
 // The gateway exposes the current public contract, including table codes.
 const baseline = require('../gateway/openapi.json');
 assert.ok(baseline.paths['/api/tables/code/{tableCode}']);

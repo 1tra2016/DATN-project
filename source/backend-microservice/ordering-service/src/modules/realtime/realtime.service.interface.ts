@@ -4,7 +4,7 @@
  *
  * Events follow the naming convention: `{domain}:{action}`
  * Examples:
- *   - 'menu:item-availability-changed'  (item toggled in/out of stock)
+
  *   - 'order:new'                       (new order placed)
  *   - 'order:status-changed'            (order status updated)
  */

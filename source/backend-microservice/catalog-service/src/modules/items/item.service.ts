@@ -5,7 +5,7 @@ import { PaginationDto } from '@common/dtos/pagination.dto.js';
 import type { IItemRepository, ItemQueryOptions } from '@modules/items/repositories/item.repo.interface.js';
 import { CreateItemDto, ToggleAvailabilityDto, UpdateItemDto } from '@modules/items/dtos.js';
 import { Item } from '@modules/items/entities/item.entity.js';
-import { enqueueAvailability } from '../../messaging/outbox.js';
+import { MenuRealtime } from './menu-realtime.js';
 import { ITEM_REPOSITORY_TOKEN } from '@common/constants';
 import { ErrorCode } from '@common/error-codes.js';
 
@@ -18,6 +18,7 @@ export class ItemsService {
     private readonly categoriesService: CategoriesService,
 
     private readonly database: DataSource,
+    private readonly realtime: MenuRealtime,
   ) {}
   async create(dto: CreateItemDto): Promise<Item> {
     await this.categoriesService.findById(dto.categoryId);
@@ -70,7 +71,7 @@ export class ItemsService {
 
   async update(id: number, dto: UpdateItemDto): Promise<Item> {
     if (dto.categoryId !== undefined) await this.categoriesService.findById(dto.categoryId);
-    return this.database.transaction(async manager => {
+    const { saved, changed } = await this.database.transaction(async manager => {
       // Both PATCH endpoints serialize changes on the same row. Reading inside
       // the transaction also avoids overwriting a concurrent availability edit.
       const item = await manager.findOne(Item, { where: { id }, lock: { mode: 'pessimistic_write' } });
@@ -84,12 +85,11 @@ export class ItemsService {
       if (imagesUrl !== undefined) item.imagesUrl = imagesUrl ?? null;
       if (isRemain !== undefined) item.isRemain = isRemain;
       const saved = await manager.save(Item, item);
-      if (previous !== saved.isRemain) {
-        const [[row]] = await manager.query('UPDATE items SET version = version + 1 WHERE id = $1 RETURNING version', [id]);
-        await enqueueAvailability(manager, id, saved.isRemain, Number(row.version));
-      }
-      return saved;
+      return { saved, changed: previous !== saved.isRemain };
     });
+    // Publish only after PostgreSQL commits the change.
+    if (changed) this.realtime.changed(id, saved.isRemain);
+    return saved;
   }
 
   toggleAvailability(id: number, dto: ToggleAvailabilityDto): Promise<Item> {
@@ -98,11 +98,11 @@ export class ItemsService {
 
   async remove(id: number): Promise<void> {
     await this.database.transaction(async manager => {
-      const result = await manager.createQueryBuilder().delete().from(Item).where({ id }).returning('version').execute();
+      const result = await manager.createQueryBuilder().delete().from(Item).where({ id }).execute();
       if (!result.affected) {
         throw new NotFoundException({ message: 'Item not found', errorCode: ErrorCode.ITEM_NOT_FOUND });
       }
-      await enqueueAvailability(manager, id, false, Number(result.raw[0].version) + 1);
     });
+    this.realtime.changed(id, false);
   }
 }

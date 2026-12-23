@@ -3,7 +3,7 @@ import { useSession } from 'next-auth/react';
 import { useRouter, usePathname, useSearchParams } from 'next/navigation';
 import { toast } from 'sonner';
 import { categoryService, itemService } from '@/services/menu.service';
-import { useRealtime } from '@/hooks/use-realtime';
+import { useMenuRealtime } from '@/hooks/use-realtime';
 import { toViError } from '@/lib/errors';
 import type { Category, Item } from '@/types/menu';
 
@@ -104,10 +104,7 @@ export function useMenuItems() {
     return () => { ok = false; };
   }, [token, cur, pageSize, searchDebounced, catId, status, sortBy, sortOrder, reloadKey]);
 
-  // Realtime: khi 1 món được bật/tắt còn hàng (kể cả từ tab/thiết bị khác hoặc do BE) → cập nhật ngay
-  useRealtime<{ itemId: number; isRemain: boolean }>('menu:item-availability-changed', ({ itemId, isRemain }) => {
-    setItems(prev => prev.map(i => i.id === itemId ? { ...i, isRemain } : i));
-  });
+  useMenuRealtime(() => setReloadKey(k => k + 1));
 
   // Cập nhật URL khi filter đổi. Hàm thường (không memo) nên luôn đọc `sp` mới nhất của render hiện tại.
   function pushUrl(params: Record<string, string | number | undefined>) {

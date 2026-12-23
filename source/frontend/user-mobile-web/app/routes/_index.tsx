@@ -1,4 +1,5 @@
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { io } from "socket.io-client";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   IconArrowLeft,
   IconCheck,
@@ -153,6 +154,30 @@ export default function HomeRoute() {
     queryKey: ["customer-menu"],
     queryFn: listCustomerMenu,
   });
+  const queryClient = useQueryClient();
+  useEffect(() => {
+    const origin = new URL(
+      import.meta.env.VITE_API_BASE_URL ?? "http://localhost:3000/api",
+      window.location.href,
+    ).origin;
+    const socket = io(origin, { path: "/socket.io/menu", transports: ["websocket"] });
+    let timer: ReturnType<typeof setTimeout>;
+    const sync = () => {
+      clearTimeout(timer);
+      timer = setTimeout(async () => {
+        const filter = { queryKey: ["customer-menu"] };
+        // Cancel any older snapshot, including the first load on a slow connection.
+        await queryClient.cancelQueries(filter);
+        await queryClient.invalidateQueries(filter);
+      }, 80);
+    };
+    socket.on("connect", sync);
+    socket.on("menu:item-availability-changed", sync);
+    return () => {
+      clearTimeout(timer);
+      socket.disconnect();
+    };
+  }, [queryClient]);
   const createOrder = useMutation({ mutationFn: createCustomerOrder });
   const [searchParams] = useSearchParams();
   const joinedTableCode = searchParams.get("tableCode") ?? "";

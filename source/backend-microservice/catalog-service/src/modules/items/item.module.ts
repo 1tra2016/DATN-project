@@ -1,4 +1,4 @@
-import { OutboxPublisher } from '../../messaging/outbox.publisher.js';
+import { MenuRealtime } from './menu-realtime.js';
 import { InternalItemsController } from './internal.controller.js';
 import { Module, forwardRef } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
@@ -14,7 +14,7 @@ import { ItemsService } from '@modules/items/item.service.js';
   imports: [TypeOrmModule.forFeature([Item]), forwardRef(() => CategoriesModule)],
   controllers: [InternalItemsController, ItemsAdminController, ItemsCustomerController],
   providers: [
-    OutboxPublisher,
+    MenuRealtime,
     {
       provide: ITEM_REPOSITORY_TOKEN,
       useClass: ItemRepository,

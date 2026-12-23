@@ -1,4 +1,3 @@
-import { AvailabilityConsumer } from '../../messaging/availability.consumer.js';
 import { Module, Global } from '@nestjs/common';
 import { RealtimeGateway } from '@modules/realtime/realtime.gateway.js';
 import { RealtimeService } from '@modules/realtime/realtime.service.js';
@@ -11,7 +10,6 @@ import { REALTIME_SERVICE_TOKEN } from '@common/constants.js';
 @Global()
 @Module({
   providers: [
-    AvailabilityConsumer,
     RealtimeGateway,
     RealtimeService,
     {
