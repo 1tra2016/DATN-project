@@ -1,8 +1,8 @@
-import { ApiProperty, ApiPropertyOptional, PartialType } from '@nestjs/swagger';
+import { ApiProperty, ApiPropertyOptional, OmitType, PartialType } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
 import {
   IsString, IsNotEmpty, MaxLength, IsNumber, Min, IsOptional,
-  IsArray, IsUrl, IsBoolean, IsInt,
+  IsArray, IsUrl, IsBoolean, IsInt, ValidateIf,
   Max,
   IsIn,
 } from 'class-validator';
@@ -45,7 +45,12 @@ export class CreateItemDto {
   isRemain?: boolean;
 }
 
-export class UpdateItemDto extends PartialType(CreateItemDto) {}
+export class UpdateItemDto extends PartialType(OmitType(CreateItemDto, ['categoryId'] as const)) {
+  @ApiPropertyOptional({ example: 1 })
+  @ValidateIf((_, value) => value !== undefined)
+  @IsInt()
+  categoryId?: number;
+}
 
 export class ToggleAvailabilityDto {
   @ApiProperty({ example: false, description: 'true = In Stock, false = Out of Stock' })

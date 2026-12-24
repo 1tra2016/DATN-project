@@ -16,12 +16,11 @@ import type {
 interface BackendOrderItem {
   orderId: number;
   itemId: number;
+  itemName: string;
   quantity: number;
   /** Price snapshot at order time — mapped to `price` / `unitPrice` on frontend. */
   priceAtOrder: number;
   note: string | null;
-  /** Joined Item entity — contains the menu item's name. */
-  item: { id: number; name: string; price: number };
 }
 
 /** Shape of a single order as returned by the backend (TypeORM entity). */
@@ -102,13 +101,13 @@ export type OrderCancellationDecision = 'APPROVE' | 'REJECT';
  * Converts a single backend order entity into the frontend `Order` shape.
  *
  * Key differences:
- * ─ Backend uses `orderItems[].item.name` + `orderItems[].priceAtOrder`
+ * ─ Backend uses `orderItems[].itemName` + `orderItems[].priceAtOrder`
  * ─ Frontend uses `items[].name` + `items[].price` + `items[].unitPrice`
  * ─ Backend has `table.name`; frontend uses `tableName` (flat string)
  */
 function mapOrder(raw: BackendOrder): Order {
   const items: OrderItem[] = (raw.orderItems ?? []).map((oi) => ({
-    name: oi.item?.name ?? 'Unknown',
+    name: oi.itemName,
     quantity: oi.quantity,
     price: Number(oi.priceAtOrder),
     unitPrice: Number(oi.priceAtOrder),
@@ -180,15 +179,15 @@ async function withMethodChange<T>(
     const { data } = await api.get<ApiRes<PendingCheckout[]>>(`/payments/staff/pending/${tableId}`);
     const sessions = data.filter(s => !orderIds || s.orderIds.some(id => orderIds.includes(id)));
     if (!sessions.length) return submit();
-    const direct = (destination === 'VNPAY' || destination === 'STRIPE') &&
-      sessions.length === 1 && orderIds && sessions[0].orderIds.length === orderIds.length &&
-      sessions[0].provider !== destination;
+    const direct = sessions.length === 1 && orderIds &&
+      sessions[0].orderIds.length === orderIds.length &&
+      sessions[0].orderIds.every(id => orderIds.includes(id));
     const details = sessions.map(s =>
       `${s.provider} · ${Number(s.amount).toLocaleString('vi-VN')} đ · đơn ${s.orderIds.join(', ')}`,
     ).join('\n');
     const next = destination === 'CASH' ? 'tiền mặt' : destination === 'TRANSFER' ? 'chuyển khoản' : destination;
     if (!window.confirm(
-      `Hủy toàn bộ các phiên sau để chuyển sang ${next}?\n${details}\nChỉ xác nhận khi khách chưa bị trừ tiền và đã đóng trang cũ. Không dùng lại liên kết VNPay cũ.`,
+      `${direct ? "Tiếp tục cùng phiên với" : "Hủy các phiên sau để chuyển sang"} ${next}?\n${details}\nChỉ xác nhận khi khách chưa bị trừ tiền và đã đóng trang cũ. Không dùng lại liên kết VNPay cũ.`,
     )) throw new Error('Đã giữ nguyên phương thức thanh toán.');
     if (direct) {
       for (const session of sessions) {

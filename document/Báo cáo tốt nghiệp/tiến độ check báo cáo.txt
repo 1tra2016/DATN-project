@@ -1,0 +1,8 @@
+24/12/2026: 2:30 sáng
+sửa đến đoạn 3.5.4, các nội dung đã sửa: 
+- Xác thực JWT cục bộ bằng RS256, thời hạn 15 phút và tự động làm mới token.
+- Loại bỏ quan hệ REST xác thực giữa các service nghiệp vụ và Identity Service.
+- Thống nhất luồng thanh toán qua Payment Service.
+- Chuyển realtime thực đơn về Menu Service.
+- Mô tả hai kết nối WebSocket thông qua Nginx.
+- Cập nhật thiết kế cơ sở dữ liệu, loại bỏ các bảng trung gian không còn sử dụng

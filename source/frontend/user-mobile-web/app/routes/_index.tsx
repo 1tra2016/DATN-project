@@ -33,6 +33,7 @@ import {
 } from "@/hooks/use-order-realtime";
 import {
   createCustomerOrder,
+  checkoutStatus,
   createCustomerPayment,
   releaseCheckout,
   getCustomerTable,
@@ -223,6 +224,7 @@ export default function HomeRoute() {
   const [selectedPaymentMethod, setSelectedPaymentMethod] = useState("");
   type SavedCheckout = {
     reference: string;
+    expiresAt?: string;
     cancelToken: string;
     provider: string;
     codes: string[];
@@ -242,6 +244,30 @@ export default function HomeRoute() {
     try { sessionStorage.setItem(storageKey, JSON.stringify(next)); }
     catch { /* Staff can release the checkout if browser storage is disabled. */ }
   }
+  useEffect(() => {
+    if (!tableCode || !sessions.length) return;
+    let disposed = false;
+    const sync = async () => {
+      const active = await Promise.all(sessions.map(async session => {
+        try {
+          const current = await checkoutStatus(session.reference, session.cancelToken);
+          return current.status === "PENDING" ? { ...session, expiresAt: current.expiresAt } : null;
+        } catch {
+          return session; // A network error is not proof that a hold was released.
+        }
+      }));
+      if (disposed) return;
+      const next = active.filter((s): s is SavedCheckout => s !== null);
+      if (JSON.stringify(next) !== JSON.stringify(sessions)) {
+        rememberSessions(next);
+        void queryClient.invalidateQueries({ queryKey: ["customer-active-table-orders", tableCode] });
+      }
+    };
+    void sync();
+    const timer = setInterval(sync, 15000);
+    return () => { disposed = true; clearInterval(timer); };
+  }, [sessions, storageKey, tableCode, queryClient]);
+
   const [paymentError, setPaymentError] = useState("");
   const [paymentReturnResult, setPaymentReturnResult] = useState<{
     isSuccess: boolean;
@@ -341,7 +367,7 @@ export default function HomeRoute() {
     if (isStripeCancelReturn) {
       setPaymentReturnResult({
         isSuccess: false,
-        message: "Bạn đã rời Stripe. Chọn lại đơn và hủy phiên cũ nếu muốn đổi phương thức.",
+        message: "Bạn đã rời Stripe. Chọn lại các đơn để tiếp tục phiên thanh toán.",
       });
       setScreen("orders");
       return;
@@ -551,14 +577,14 @@ export default function HomeRoute() {
 
   function destinationFor(session: SavedCheckout) {
     const method = selectedPaymentMethod;
-    if ((method === "VNPAY" || method === "STRIPE") && method !== session.provider &&
+    if ((method === "VNPAY" || method === "STRIPE") &&
         selectedPayableOrders.length === session.codes.length &&
         selectedPayableOrders.every(o => session.codes.includes(o.trackingCode))) return method;
     return undefined;
   }
 
-  async function changeMethod(session: SavedCheckout) {
-    const destination = destinationFor(session);
+  async function changeMethod(session: SavedCheckout, cancel = false) {
+    const destination = cancel ? undefined : destinationFor(session);
     if (releasing || !window.confirm(
       `${destination ? "Chuyển từ " + session.provider + " sang " + destination : "Hủy phiên " + session.provider} cho toàn bộ đơn ${session.codes.join(', ')}? Chỉ xác nhận nếu chưa bị trừ tiền. Đóng trang thanh toán cũ và không sử dụng lại liên kết đó.`,
     )) return;
@@ -1358,11 +1384,22 @@ export default function HomeRoute() {
                 <div className="space-y-2" aria-live="polite">
                   <p className="text-sm">Kiểm tra phiên cũ trước khi thanh toán lại. Nếu đã bị trừ tiền, hãy liên hệ thu ngân.</p>
                   {matchingSessions.map(session => (
-                    <button key={session.reference} disabled={releasing}
-                      onClick={() => void changeMethod(session)}
-                      className="w-full rounded-xl bg-[#9a442d] p-3 font-bold text-white disabled:opacity-50">
-                      {releasing ? "Đang kiểm tra…" : destinationFor(session) ? `Chuyển sang ${destinationFor(session)} · ${session.codes.join(", ")}` : `Kiểm tra và hủy phiên ${session.provider} · ${session.codes.join(", ")}`}
-                    </button>
+                    <div key={session.reference} className="space-y-2">
+                      {session.expiresAt && Date.parse(session.expiresAt) <= Date.now() ?
+                        <p>Đã hết thời gian thanh toán. Đang chờ xác nhận từ cổng.</p> :
+                        <>
+                          {destinationFor(session) && (
+                            <button disabled={releasing} onClick={() => void changeMethod(session)}
+                              className="w-full rounded-xl bg-[#9a442d] p-3 font-bold text-white disabled:opacity-50">
+                              Tiếp tục với {destinationFor(session)} · {session.codes.join(", ")}
+                            </button>
+                          )}
+                          <button disabled={releasing} onClick={() => void changeMethod(session, true)}
+                            className="w-full rounded-xl border p-3 disabled:opacity-50">
+                            Hủy phiên · {session.codes.join(", ")}
+                          </button>
+                        </>}
+                    </div>
                   ))}
                 </div>
               ) : selectedPaymentMethod === "CASH_AT_COUNTER" ? (

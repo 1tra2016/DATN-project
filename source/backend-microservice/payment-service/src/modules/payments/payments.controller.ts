@@ -1,9 +1,24 @@
-import { Controller, Post, Param, Body, HttpCode, HttpStatus, ParseIntPipe, ParseUUIDPipe, NotFoundException, Get, Ip, Query, Headers, Req } from '@nestjs/common';
+import {
+  Controller,
+  Post,
+  Param,
+  Body,
+  HttpCode,
+  HttpStatus,
+  ParseIntPipe,
+  ParseUUIDPipe,
+  NotFoundException,
+  Get,
+  Ip,
+  Query,
+  Headers,
+  Req,
+} from '@nestjs/common';
 import type { RawBodyRequest } from '@nestjs/common';
 import type { Request } from 'express';
 import { ApiTags, ApiOperation, ApiResponse, ApiBody, ApiParam, ApiBearerAuth, ApiExcludeEndpoint } from '@nestjs/swagger';
 import { Public, Roles } from '@common/decorators/index.js';
-import { Role, PaymentProvider } from '@common/enums.js';
+import { Role, PaymentMethod, PaymentProvider } from '@common/enums.js';
 import { ApiResponseDto } from '@common/dtos/api-response.dto.js';
 import { PaymentsService } from './payments.service.js';
 import { CheckoutTableDto } from './dtos/checkout-table.dto.js';
@@ -54,10 +69,7 @@ export class PaymentsController {
   @Roles(Role.STAFF, Role.OWNER)
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: 'Create a gateway payment for cashier-selected served orders' })
-  async createStaffPayment(
-    @Body() dto: CreateStaffPaymentDto,
-    @Ip() ipAddr: string,
-  ) {
+  async createStaffPayment(@Body() dto: CreateStaffPaymentDto, @Ip() ipAddr: string) {
     const payment = await this.paymentsService.createStaffPayment(dto, ipAddr);
     return ApiResponseDto.success(payment, 'Payment URL created');
   }
@@ -74,30 +86,60 @@ export class PaymentsController {
   @ApiBearerAuth('JWT-auth')
   @Roles(Role.STAFF, Role.OWNER)
   @HttpCode(HttpStatus.OK)
-  @ApiOperation({ summary: 'Cancel an online checkout or transfer it directly to another online method' })
-  async changeStaffMethod(@Param('paymentId', ParseUUIDPipe) id: string, @Ip() ip: string,
-    @Body('provider') provider?: 'VNPAY'|'STRIPE') {
+  @ApiOperation({ summary: 'Create another attempt or cancel the checkout' })
+  @ApiBody({ schema: { type: 'object', properties: { provider: { type: 'string', enum: ['VNPAY', 'STRIPE', 'CASH', 'TRANSFER'] } } } })
+  async changeStaffMethod(
+    @Param('paymentId', ParseUUIDPipe) id: string,
+    @Ip() ip: string,
+    @Body('provider') provider?: 'VNPAY' | 'STRIPE' | 'CASH' | 'TRANSFER',
+  ) {
+    if (provider === 'CASH' || provider === 'TRANSFER')
+      return ApiResponseDto.success(await this.paymentsService.collectAtCounter(id, provider as PaymentMethod), 'Collected');
     if (provider) {
-      return ApiResponseDto.success(await this.paymentsService.changeCheckout(id,provider as PaymentProvider,ip,'staff'), 'Checkout method changed');
+      return ApiResponseDto.success(
+        await this.paymentsService.changeCheckout(id, provider as PaymentProvider, ip, 'staff'),
+        'Checkout method changed',
+      );
     }
-    return ApiResponseDto.success(await this.paymentsService.cancelCheckout(id,ip), 'Checkout released');
+    return ApiResponseDto.success(await this.paymentsService.cancelCheckout(id, ip), 'Checkout released');
+  }
+
+  @Public()
+  @Post('customer/checkout/:paymentId/status')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({ summary: 'Read checkout status for the originating browser' })
+  @ApiBody({ schema: { type: 'object', required: ['cancelToken'], properties: { cancelToken: { type: 'string', pattern: '^[a-f0-9]{64}$' } } } })
+  async sessionStatus(@Param('paymentId', ParseUUIDPipe) id: string, @Body('cancelToken') token: string) {
+    return ApiResponseDto.success(await this.paymentsService.sessionStatus(id, token), 'Checkout status');
   }
 
   @Post('customer/checkout/:paymentId/change-method')
   @Public()
   @HttpCode(HttpStatus.OK)
-  @ApiOperation({ summary: 'Verify and cancel this browser’s pending checkout before switching methods' })
-  @ApiBody({ schema: { type: 'object', required: ['cancelToken'], properties: {
-    cancelToken: { type: 'string', pattern: '^[a-f0-9]{64}$', description: 'Token from the original customer checkout' },
-    provider: { type: 'string', enum: ['VNPAY','STRIPE'], description: 'Optional destination online method' },
-  } } })
-  async changeCustomerMethod(@Param('paymentId', ParseUUIDPipe) id: string,
-    @Body('cancelToken') token: string, @Ip() ip: string,
-    @Body('provider') provider?: 'VNPAY'|'STRIPE') {
+  @ApiOperation({ summary: 'Create another attempt or cancel the checkout' })
+  @ApiBody({
+    schema: {
+      type: 'object',
+      required: ['cancelToken'],
+      properties: {
+        cancelToken: { type: 'string', pattern: '^[a-f0-9]{64}$', description: 'Token from the original customer checkout' },
+        provider: { type: 'string', enum: ['VNPAY', 'STRIPE'], description: 'Optional destination online method' },
+      },
+    },
+  })
+  async changeCustomerMethod(
+    @Param('paymentId', ParseUUIDPipe) id: string,
+    @Body('cancelToken') token: string,
+    @Ip() ip: string,
+    @Body('provider') provider?: 'VNPAY' | 'STRIPE',
+  ) {
     if (provider) {
-      return ApiResponseDto.success(await this.paymentsService.changeCustomerCheckout(id,token,provider as PaymentProvider,ip), 'Checkout method changed');
+      return ApiResponseDto.success(
+        await this.paymentsService.changeCustomerCheckout(id, token, provider as PaymentProvider, ip),
+        'Checkout method changed',
+      );
     }
-    return ApiResponseDto.success(await this.paymentsService.cancelCustomerCheckout(id,token,ip), 'Checkout released');
+    return ApiResponseDto.success(await this.paymentsService.cancelCustomerCheckout(id, token, ip), 'Checkout released');
   }
 
   @Post('staff/checkout/:paymentId/cancel')
@@ -105,13 +147,8 @@ export class PaymentsController {
   @Roles(Role.STAFF, Role.OWNER)
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: 'Expire a canceled cashier Stripe Checkout session' })
-  async cancelStaffStripePayment(
-    @Param('paymentId', ParseUUIDPipe) paymentId: string,
-  ) {
-    return ApiResponseDto.success(
-      await this.paymentsService.cancelStaffStripePayment(paymentId),
-      'Stripe payment cancellation processed',
-    );
+  async cancelStaffStripePayment(@Param('paymentId', ParseUUIDPipe) paymentId: string) {
+    return ApiResponseDto.success(await this.paymentsService.cancelStaffStripePayment(paymentId), 'Stripe payment cancellation processed');
   }
 
   @Get('bank-list')
@@ -138,10 +175,7 @@ export class PaymentsController {
   @ApiResponse({ status: 200, description: 'Returns the selected provider payment URL' })
   @ApiResponse({ status: 400, description: 'Selected orders are not payable' })
   @ApiResponse({ status: 404, description: 'Table or selected orders not found' })
-  async createCustomerPayment(
-    @Body() dto: CreateCustomerPaymentDto,
-    @Ip() ipAddr: string,
-  ) {
+  async createCustomerPayment(@Body() dto: CreateCustomerPaymentDto, @Ip() ipAddr: string) {
     const payment = await this.paymentsService.createCustomerPayment(dto, ipAddr);
     return ApiResponseDto.success(payment, 'Payment URL created');
   }
@@ -150,13 +184,8 @@ export class PaymentsController {
   @Public()
   @ApiOperation({ summary: 'Verify a customer Stripe Checkout return' })
   @ApiResponse({ status: 200, description: 'Returns the Stripe payment result' })
-  async handleCustomerStripeReturn(
-    @Query('session_id') sessionId: string,
-  ) {
-    return ApiResponseDto.success(
-      await this.paymentsService.handleCustomerStripeReturn(sessionId),
-      'Stripe payment return verified',
-    );
+  async handleCustomerStripeReturn(@Query('session_id') sessionId: string) {
+    return ApiResponseDto.success(await this.paymentsService.handleCustomerStripeReturn(sessionId), 'Stripe payment return verified');
   }
 
   @Post('stripe/webhook')
@@ -164,14 +193,8 @@ export class PaymentsController {
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: 'Receive signed Stripe Checkout webhook events' })
   @ApiResponse({ status: 200, description: 'Stripe event accepted' })
-  async handleStripeWebhook(
-    @Req() request: RawBodyRequest<Request>,
-    @Headers('stripe-signature') signature?: string,
-  ) {
-    await this.paymentsService.handleStripeWebhook(
-      request.rawBody,
-      signature,
-    );
+  async handleStripeWebhook(@Req() request: RawBodyRequest<Request>, @Headers('stripe-signature') signature?: string) {
+    await this.paymentsService.handleStripeWebhook(request.rawBody, signature);
     return { received: true };
   }
 
@@ -180,10 +203,7 @@ export class PaymentsController {
   @ApiOperation({ summary: 'Verify a customer VNPay return and update selected orders' })
   @ApiResponse({ status: 200, description: 'Returns customer payment result' })
   async handleCustomerVnpayReturn(@Query() query: any) {
-    return ApiResponseDto.success(
-      await this.paymentsService.handleVnpayReturn(query),
-      'Payment return verified',
-    );
+    return ApiResponseDto.success(await this.paymentsService.handleVnpayReturn(query), 'Payment return verified');
   }
 
   @Get('vnpay-ipn')
@@ -238,21 +258,14 @@ export class RefundController {
     return ApiResponseDto.success(await this.paymentsService.listReviews(), 'Open payment reviews');
   }
 
-  @Post(':paymentId')
+  @Post(':attemptId')
   @Public()
   @ApiExcludeEndpoint()
   @HttpCode(HttpStatus.OK)
-  async recordRefund(
-    @Headers('x-payment-key') key: string,
-    @Param('paymentId', ParseUUIDPipe) paymentId: string,
-    @Body() dto: RefundPaymentDto,
-  ) {
+  async recordRefund(@Headers('x-payment-key') key: string, @Param('attemptId', ParseUUIDPipe) attemptId: string, @Body() dto: RefundPaymentDto) {
     if (!key || key !== secret()) {
       throw new NotFoundException('Refund endpoint not found');
     }
-    return ApiResponseDto.success(
-      await this.paymentsService.recordRefund(paymentId, dto),
-      'Refund record processed',
-    );
+    return ApiResponseDto.success(await this.paymentsService.recordRefund(attemptId, dto), 'Refund record processed');
   }
 }

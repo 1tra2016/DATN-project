@@ -14,11 +14,6 @@ export class ReservationController {
  if(key!==secret()) throw new ForbiddenException();
  return this.orders.reserve(selection);
  }
- @Post('transfer')
- transfer(@Headers('x-payment-key') key:string,@Body() body:Parameters<OrdersService['transfer']>[0]){
-   if(key!==secret()) throw new ForbiddenException();
-   return this.orders.transfer(body);
- }
  @Post('result')
  result(@Headers('x-payment-key') key:string,@Body() body:{id:string}){
  if(key!==secret()) throw new ForbiddenException();

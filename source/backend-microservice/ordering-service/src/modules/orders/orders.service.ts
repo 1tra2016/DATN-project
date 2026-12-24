@@ -38,7 +38,7 @@ const STATE_TRANSITIONS: Record<OrderStatus, OrderStatus[]> = {
 
 import { type PaymentEvent,success } from '../../messaging/payment.contract.js';
 export interface Selection{
- id:string;tableCode?:string;tableId?:number;orderIds?:number[];trackingCodes?:string[];method:PaymentMethod;single?:boolean;
+ id:string;tableCode?:string;tableId?:number;orderIds?:number[];trackingCodes?:string[];expiresAt:string;releaseAt:string;method:PaymentMethod;single?:boolean;
 }
 export interface OrderCancellationActor {
   id: number;
@@ -131,7 +131,7 @@ export class OrdersService {
 
       const oi = new OrderItem();
       oi.itemId = item.id;
-      oi.item = item;
+      oi.itemName = item.name;
       oi.quantity = orderItemDto.quantity;
       oi.priceAtOrder = item.price;
       oi.note = orderItemDto.note ?? null;
@@ -617,6 +617,9 @@ export class OrdersService {
 
   async reserve(input:Selection){
     const {id,method,orderIds,trackingCodes}=input;
+    const expires = Date.parse(input.expiresAt), release = Date.parse(input.releaseAt);
+    if (!isUUID(id) || !Number.isFinite(expires) || !Number.isFinite(release) || release < expires || expires <= Date.now())
+      throw new BadRequestException('Invalid checkout deadline');
     if(!Object.values(PaymentMethod).includes(method))throw new BadRequestException('Unknown payment method');
     const online=[PaymentMethod.STRIPE,PaymentMethod.VNPAY].includes(method);
     if (input.tableCode) {
@@ -629,6 +632,8 @@ export class OrdersService {
     if(selected&&(!selected.length||new Set<string|number>(selected).size!==selected.length))throw new BadRequestException('Duplicate or empty selection');
     return this.dataSource.transaction(async m=>{
       await m.query("SET LOCAL lock_timeout='2s'");
+      await m.query("SET LOCAL statement_timeout='5s'");
+      await m.query('SELECT pg_advisory_xact_lock(hashtext($1))', [id]);
       const orders=await m.find(Order,{where:{
         ...(input.tableId?{tableId:input.tableId}:{}),
         ...(orderIds?{id:In(orderIds)}:trackingCodes?{trackingCode:In(trackingCodes)}:{status:In([OrderStatus.NEW,OrderStatus.PREPARING,OrderStatus.SERVED])})
@@ -645,98 +650,66 @@ export class OrdersService {
       await this.assertNoPendingOrderCancellation(m,ids);
       const amount=orders.reduce((n,o)=>n+Math.round(Number(o.totalAmount)*100),0)/100;
       if(amount<=0||!Number.isFinite(amount)||(method===PaymentMethod.STRIPE&&!Number.isSafeInteger(amount)))throw new BadRequestException('Invalid payment amount');
-      await m.query('INSERT INTO checkout_reservations(order_id,payment_id,method,amount) SELECT id,$1,$2,total_amount FROM orders WHERE id=ANY($3)',[id,method,ids]);
+      await m.query(`INSERT INTO checkout_reservations(order_id,payment_id,amount,expires_at,release_at)
+        SELECT id,$1,total_amount,$2,$3 FROM orders WHERE id=ANY($4)`,[id,input.expiresAt,input.releaseAt,ids]);
       return {tableId,tableCode:table.tableCode,orderIds:ids,amount};
     });
   }
 
-  async transfer(input: {previousId:string; id:string; tableId:number; method:PaymentMethod;
-    previousMethod:PaymentMethod; orderIds:number[]; amount:number}) {
-    const {previousId,id,tableId,method,previousMethod,orderIds,amount}=input;
-    if (!isUUID(previousId) || !isUUID(id) || previousId.toLowerCase()===id.toLowerCase() ||
-        !Number.isSafeInteger(tableId) || !Number.isFinite(amount) || amount<=0 ||
-        !Array.isArray(orderIds) || !orderIds.length || orderIds.some(n=>!Number.isSafeInteger(n)||n<1) ||
-        new Set(orderIds).size!==orderIds.length || !Object.values(PaymentMethod).includes(method) ||
-        ![PaymentMethod.VNPAY,PaymentMethod.STRIPE].includes(previousMethod) || method===previousMethod)
-      throw new BadRequestException('Invalid transfer');
-    const ids=[...orderIds].sort((a,b)=>a-b);
-    return this.dataSource.transaction(async m=>{
-      await m.query("SET LOCAL lock_timeout='2s'");
-      // Serialize both ends, including a retry that arrives before the first response.
-      for (const key of [previousId,id].sort())
-        await m.query('SELECT pg_advisory_xact_lock(7133,hashtext($1))',[key]);
-      const [prior]=await m.query('SELECT * FROM checkout_transfers WHERE previous_id=$1 OR payment_id=$2',[previousId,id]);
-      if (prior) {
-        const q=prior.quote;
-        if (prior.previous_id!==previousId || prior.payment_id!==id || prior.method!==method ||
-            q.previousMethod!==previousMethod || q.tableId!==tableId || q.amount!==amount ||
-            q.orderIds.join()!==ids.join()) throw new ConflictException('Transfer already claimed');
-        return q;
-      }
-      const orders=await m.find(Order,{where:{id:In(ids),tableId},order:{id:'ASC'},lock:{mode:'pessimistic_write'}});
-      const table=await m.findOne(Table,{where:{id:tableId},lock:{mode:'pessimistic_read'}});
-      const holds=await m.query('SELECT * FROM checkout_reservations WHERE payment_id IN ($1,$2) ORDER BY order_id FOR UPDATE',[previousId,id]);
-      const used=await m.query('SELECT 1 FROM checkout_results WHERE payment_id IN ($1,$2)',[previousId,id]);
-      if (!table || table.status===TableStatus.CLOSED || used.length || orders.length!==ids.length ||
-          holds.length!==ids.length || orders.some((ord,i)=>ord.status!==OrderStatus.SERVED ||
-            holds[i].payment_id!==previousId || holds[i].order_id!==ord.id ||
-            holds[i].method!==previousMethod || Number(holds[i].amount)!==Number(ord.totalAmount)) ||
-          orders.reduce((sum,ord)=>sum+Math.round(Number(ord.totalAmount)*100),0)!==Math.round(amount*100) ||
-          (method===PaymentMethod.STRIPE && !Number.isSafeInteger(amount)))
-        throw new ConflictException('Reservation mismatch');
-      await this.assertNoPendingOrderCancellation(m,ids);
-      const [,changed]=await m.query('UPDATE checkout_reservations SET payment_id=$2, method=$3, created_at=now() WHERE payment_id=$1',[previousId,id,method]);
-      if (changed!==ids.length) throw new ConflictException('Incomplete transfer');
-      const quote={tableId,tableCode:table.tableCode,orderIds:ids,amount,previousMethod};
-      await m.query('INSERT INTO checkout_transfers(previous_id,payment_id,method,quote) VALUES($1,$2,$3,$4)',[previousId,id,method,quote]);
-      return quote;
-    });
-  }
-
+  // Only used to compensate a failed initialization before any payment link is issued.
   async abandon(id:string){
-    await this.dataSource.query('DELETE FROM checkout_reservations WHERE payment_id=$1',[id]);
+    await this.dataSource.transaction(async m => {
+      await m.query('SELECT pg_advisory_xact_lock(hashtext($1))', [id]);
+      await m.query('DELETE FROM checkout_reservations WHERE payment_id=$1',[id]);
+    });
     return {released:true};
   }
+
   async result(id:string){
     const [row]=await this.dataSource.query('SELECT * FROM checkout_results WHERE payment_id=$1',[id]);
-    if(!row){
-      const holds=await this.dataSource.query(`
-        SELECT r.order_id, r.method, r.amount, o.table_id,
-               (o.status='SERVED' AND o.total_amount=r.amount AND t.status<>'CLOSED'
-                AND NOT EXISTS (SELECT 1 FROM order_cancellations c WHERE c.order_id=o.id AND c.status='PENDING')) AS payable
-        FROM checkout_reservations r JOIN orders o ON o.id=r.order_id
-        JOIN tables t ON t.id=o.table_id
-        WHERE r.payment_id=$1 ORDER BY r.order_id`,[id]);
-      return {holds};
-    }
-    return row?{eventId:row.event_id,succeeded:row.succeeded,orders:await this.dataSource.manager.find(Order,{where:{id:In(row.order_ids)}})}:{};
+    if (!row) return {};
+    return {eventId:row.event_id,succeeded:row.succeeded,reason:row.reason,
+      orders:await this.dataSource.manager.find(Order,{where:{id:In(row.order_ids)}})};
   }
 
   async applyPayment(event:PaymentEvent){
     const {paymentId,orderIds,amount,tableId,method}=event.data;
-    const succeeded=event.eventType===success;
+    const ids=[...orderIds].sort((a,b)=>a-b);
     const updated=await this.dataSource.transaction(async m=>{
       await m.query("SET LOCAL statement_timeout='3s'");
-      const inserted=await m.query('INSERT INTO processed_events(event_id,event_type) VALUES($1,$2) ON CONFLICT DO NOTHING RETURNING event_id',[event.eventId,event.eventType]);
-      if(!inserted.length)return [];
-      const rows=await m.find(Order,{where:{id:In(orderIds),tableId},order:{id:'ASC'},lock:{mode:'pessimistic_write'}});
+      // The unique event ID and payment ID are claimed in the same transaction as the orders.
+      const inserted=await m.query(`INSERT INTO checkout_results(payment_id,event_id,succeeded,order_ids)
+        VALUES($1,$2,false,$3) ON CONFLICT DO NOTHING RETURNING payment_id`,[paymentId,event.eventId,ids]);
+      if(!inserted.length){
+        const [prior]=await m.query('SELECT * FROM checkout_results WHERE payment_id=$1 AND event_id=$2',[paymentId,event.eventId]);
+        if(!prior) throw Error('Conflicting checkout result');
+        return [];
+      }
+      const rows=await m.find(Order,{where:{id:In(ids),tableId},order:{id:'ASC'},lock:{mode:'pessimistic_write'}});
       const holds=await m.query('SELECT * FROM checkout_reservations WHERE payment_id=$1 ORDER BY order_id FOR UPDATE',[paymentId]);
-      if(rows.length!==orderIds.length||holds.length!==rows.length||rows.some((o,i)=>holds[i].order_id!==o.id||holds[i].method!==method||Number(holds[i].amount)!==Number(o.totalAmount))||
-        rows.reduce((sum,o)=>sum+Math.round(Number(o.totalAmount)*100),0)!==Math.round(amount*100))
-        throw Error('Payment reservation mismatch. Manual review '+paymentId);
-      if(succeeded){
-        if(rows.some(o=>[OrderStatus.PAID,OrderStatus.CANCEL].includes(o.status)))throw Error('Terminal order. Check refund '+paymentId);
-        await this.assertNoPendingOrderCancellation(m,orderIds);
+      let reason:string|null=null;
+      if(event.eventType===success){
+        if(rows.length!==ids.length || holds.length!==ids.length ||
+          rows.some((o,i)=>holds[i].order_id!==o.id || Number(holds[i].amount)!==Number(o.totalAmount)) ||
+          rows.reduce((sum,o)=>sum+Math.round(Number(o.totalAmount)*100),0)!==Math.round(amount*100))
+          reason='INVALID_RESERVATION';
+        else if(rows.some(o=>[OrderStatus.PAID,OrderStatus.CANCEL].includes(o.status))) reason='TERMINAL_ORDER';
+        else if((await m.query("SELECT 1 FROM order_cancellations WHERE order_id=ANY($1) AND status='PENDING' LIMIT 1",[ids])).length)
+          reason='PENDING_CANCELLATION';
+      }
+      const applied=event.eventType===success && !reason;
+      if(applied){
         for(const o of rows){o.status=OrderStatus.PAID;o.paymentMethod=method as PaymentMethod;o.paidAt=new Date(event.occurredAt);}
         await m.save(Order,rows);
         await m.query('SELECT id FROM tables WHERE id=$1 FOR UPDATE',[tableId]);
         await this.freeTableIfAllPaid(tableId,m);
       }
-      await m.query('INSERT INTO checkout_results(payment_id,event_id,succeeded,order_ids) VALUES($1,$2,$3,$4)',[paymentId,event.eventId,succeeded,orderIds]);
+      await m.query('UPDATE checkout_results SET succeeded=$2,reason=$3 WHERE payment_id=$1',[paymentId,applied,reason]);
       await m.query('DELETE FROM checkout_reservations WHERE payment_id=$1',[paymentId]);
-      return succeeded?rows:[];
+      return applied?rows:[];
     });
     for(const order of updated)this.emitOrderStatusChanged(order);
+    return updated;
   }
   private async freeTableIfAllPaid(tableId: number, manager: EntityManager): Promise<void> {
     const activeCount = await manager.count(Order, {

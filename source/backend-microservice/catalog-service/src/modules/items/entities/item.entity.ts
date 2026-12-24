@@ -21,12 +21,12 @@ export class Item {
   @Column({ type: 'boolean', default: true, name: 'is_remain' })
   isRemain: boolean;
 
-  @Column({ name: 'category_id', nullable: true })
-  categoryId: number | null;
+  @Column({ name: 'category_id', type: 'int', nullable: false })
+  categoryId: number;
 
-  @ManyToOne(() => Category, { onDelete: 'RESTRICT', nullable: true })
+  @ManyToOne(() => Category, { onDelete: 'RESTRICT', nullable: false })
   @JoinColumn({ name: 'category_id' })
-  category: Category | null;
+  category: Category;
 
   @CreateDateColumn({ type: 'timestamp', name: 'created_at' })
   createdAt: Date;

@@ -32,8 +32,6 @@ export enum PaymentProvider {
 export enum PaymentStatus {
   EXPIRED = 'EXPIRED',
   CANCELLED = 'CANCELLED',
-  SUPERSEDED = 'SUPERSEDED',
-  SUCCEEDED_LATE = 'SUCCEEDED_LATE',
   PENDING = 'PENDING',
   SUCCESS = 'SUCCESS',
   FAILED = 'FAILED',

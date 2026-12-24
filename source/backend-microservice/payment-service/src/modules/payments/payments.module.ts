@@ -1,3 +1,5 @@
+import { TypeOrmModule } from '@nestjs/typeorm';
+import { paymentEntities } from './entities/index.js';
 import { Module } from '@nestjs/common';
 import { PaymentsService } from './payments.service.js';
 import { PaymentsController, RefundController } from './payments.controller.js';
@@ -9,6 +11,7 @@ import { StripePaymentService } from './stripe-payment.service.js';
 
 @Module({
   imports: [
+    TypeOrmModule.forFeature(paymentEntities),
     VnpayModule.registerAsync({
           imports: [ConfigModule],
           inject: [ConfigService],

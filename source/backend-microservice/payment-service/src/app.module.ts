@@ -37,7 +37,8 @@ function validateConnections(env: Record<string, string>) {
         password: configService.get('database.password'),
         database: configService.get('database.database'),
         autoLoadEntities: true,
-        synchronize: process.env.DB_SYNC === 'true' && process.env.NODE_ENV !== 'production',
+        // SQL migrations own the schema, including partial indexes and locking constraints.
+        synchronize: false,
         ...(configService.get('database.ssl') && { ssl: { rejectUnauthorized: true } }),
       }),
     }),

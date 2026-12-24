@@ -219,6 +219,11 @@ describe('OrdersService', () => {
       expect(result.status).toBe(OrderStatus.NEW);
       expect(result.trackingCode).toBeDefined();
       expect(result.totalAmount).toBe(60000); // 30000 × 2
+      expect(result.orderItems[0]).toEqual(expect.objectContaining({
+        itemId: 1,
+        itemName: 'Black Coffee',
+        priceAtOrder: 30000,
+      }));
 
       // Table marked as occupied
       expect(table.status).toBe(TableStatus.OCCUPIED);

@@ -1,191 +1,204 @@
-// Run after building payment-service. Use a disposable, empty PostgreSQL database.
+// Run after building both services against two disposable, empty databases.
 const assert = require('node:assert/strict');
 const { randomUUID } = require('node:crypto');
-const { readFileSync } = require('node:fs');
-const { DataSource } = require('../payment-service/node_modules/typeorm');
-const { PaymentsService } = require('../payment-service/dist/modules/payments/payments.service.js');
-const { OutboxPublisher } = require('../payment-service/dist/messaging/outbox.publisher.js');
-const { success, review } = require('../payment-service/dist/messaging/payment.contract.js');
-const tableId = 1;
+const { readFileSync, readdirSync } = require('node:fs');
 const url = process.env.LATE_TEST_DATABASE_URL;
 assert(url && new URL(url).pathname === '/late_test');
-const db = new DataSource({type:'postgres',url});
-const query = (sql,args) => db.query(sql,args);
-const service = new PaymentsService(db,{verifyIpnCall:async()=>({isVerified:true})},{},{});
-let offline=false;
-const orders = new Map();
-service.ordering = async (path,{id,orderIds}) => {
-  if(offline) throw Error('offline');
-  if(path==='reserve')return {tableId,orderIds,amount:50000};
-  if(path==='abandon')return {};
-  if(path==='transfer')return {tableId,tableCode:'A1',orderIds,amount:50000,previousMethod:'VNPAY'};
-  return {holds:[{order_id:orders.get(id),method:'VNPAY',table_id:tableId,amount:50000,payable:true}]};
+const payment = require('../payment-service/node_modules/typeorm');
+const ordering = require('../ordering-service/node_modules/typeorm');
+const { paymentEntities } = require('../payment-service/dist/modules/payments/entities/index.js');
+const { PaymentsService } = require('../payment-service/dist/modules/payments/payments.service.js');
+const { OrdersService } = require('../ordering-service/dist/modules/orders/orders.service.js');
+const db = new payment.DataSource({ type: 'postgres', url, entities: paymentEntities });
+const od = new ordering.DataSource({
+  type: 'postgres',
+  url: url.replace('/late_test', '/order_test'),
+  entities: [__dirname + '/../ordering-service/dist/modules/**/*.entity.js'],
+});
+const q = (sql, args) => db.query(sql, args);
+const oq = (sql, args) => od.query(sql, args);
+const orders = new OrdersService(null, null, null, { emit() {}, emitToRoom() {} }, od);
+const stripe = {
+  assertConfigured() {},
+  async createCheckoutSession(id) {
+    return { id: 'cs_' + id, url: 'https://stripe.test/' + id };
+  },
+  async retrieveCheckoutSession(id) {
+    return { id, status: 'open' };
+  },
+  async expireCheckoutSession(id) {
+    return {
+      id,
+      status: 'expired',
+      metadata: { paymentId: id.slice(3), tableId: '1' },
+      client_reference_id: id.slice(3),
+      currency: 'vnd',
+      amount_total: 50000,
+    };
+  },
 };
-async function create(order,status='PENDING',expired=false){
-  const id=randomUUID();
-  orders.set(id,order);
-  await query(`INSERT INTO payment_transactions(id,provider,table_id,amount,status,expires_at)
-    VALUES($1,'VNPAY',$2,50000,$3,now()+$4::interval)`,[id,tableId,status,expired?'-1 hour':'1 hour']);
-  await query('INSERT INTO payment_transaction_orders VALUES($1,$2)',[id,order]);
-  return id;
-}
-const ipn=(id,code='00')=>service.handleVnpayIpn({vnp_TxnRef:id,vnp_Amount:'5000000',
-  vnp_ResponseCode:code,vnp_TransactionStatus:code,vnp_TransactionNo:id});
-const state=async id=>(await query('SELECT status FROM payment_transactions WHERE id=$1',[id]))[0].status;
-const events=async id=>(await query('SELECT event_type FROM payment_outbox_events WHERE aggregate_id=$1',[id])).map(e=>e.event_type);
-async function run(){
-  await db.initialize();
-  for(const file of ['001-schema','003-late-payments','003-late-payments','004-tracing','008-table-code','009-transfer'])
-    await query(readFileSync('payment-service/migrations/'+file+'.sql','utf8'));
-  let order=1;
-  for(const status of ['EXPIRED','FAILED','SUPERSEDED','CANCELLED','PENDING']){
-    const id=await create(order++,status,true);
-    await Promise.all([ipn(id),ipn(id)]);
-    assert.equal(await state(id),'SUCCEEDED_LATE');
-    assert.deepEqual(await events(id),[review]);
-  }
-  const old=await create(10), valid=await create(10);
-  await ipn(old,'24');
-  await Promise.all([ipn(valid),ipn(valid)]);
-  await ipn(old);
-  assert.equal(await state(valid),'SUCCESS');
-  assert.deepEqual(await events(valid),[success]);
-  assert.equal((await events(old)).length,2);
-  assert.equal(await state(old),'SUCCEEDED_LATE');
-  const a=await create(11),b=await create(11);
-  await Promise.all([ipn(a),ipn(b)]);
-  assert.deepEqual((await Promise.all([state(a),state(b)])).sort(),['SUCCEEDED_LATE','SUCCESS']);
-  const stripe=await create(11);
-  await query("UPDATE payment_transactions SET provider='STRIPE',gateway_transaction_no='cs_test' WHERE id=$1",[stripe]);
-  const session={id:'cs_test',metadata:{paymentId:stripe,tableId:String(tableId)},client_reference_id:stripe,
-    currency:'vnd',amount_total:50000,status:'open',payment_status:'unpaid'};
-  service.stripePaymentService.retrieveCheckoutSession=async()=>session;
-  service.stripePaymentService.expireCheckoutSession=async()=>({...session,status:'expired'});
-  await service.reconcile();
-  assert.equal(await state(stripe),'CANCELLED');
-  const paid={...session,status:'complete',payment_status:'paid'};
-  await assert.rejects(service.completeStripePayment({...paid,amount_total:1},'bad'));
-  await service.completeStripePayment(paid,'evt1');
-  await service.completeStripePayment(paid,'evt2');
-  assert.equal(await state(stripe),'SUCCEEDED_LATE');
-  assert.equal((await events(stripe)).length,2);
-  const missing=await create(15);
-  orders.delete(missing);
-  await ipn(missing);
-  assert.equal(await state(missing),'SUCCEEDED_LATE');
-  const delayed=await create(12);
-  offline=true;
-  await ipn(delayed);
-  assert.deepEqual(await events(delayed),[]);
-  offline=false;
-  await service.reconcile();
-  assert.deepEqual(await events(delayed),[success]);
-  const late=await create(13,'EXPIRED');
-  const begin=()=>service.begin({orderIds:[13]},'VNPAY');
-  const [,attempt]=await Promise.all([ipn(late),begin().catch(()=>null)]);
-  await assert.rejects(begin,/under review/);
-  if(attempt){
-    assert.equal(await state(attempt.id),'PENDING');
-    await ipn(attempt.id);
-    assert.equal(await state(attempt.id),'SUCCEEDED_LATE');
-  }
-  await assert.rejects(service.recordRefund(late,{amount:50000,status:'REFUNDED'}));
-  await service.recordRefund(late,{amount:50000,status:'REFUNDED',reference:'refund-13'});
-  assert(!(await service.listReviews()).some(e=>e.payment_id===late));
-  process.env.PAYMENT_INTERNAL_KEY=randomUUID();
-  const publisher=new OutboxPublisher(db);
-  publisher.channel={publish:async()=>{throw Error('offline')}};
-  await publisher.publishOne();
-  assert.equal((await query("SELECT 1 FROM payment_outbox_events WHERE retry_count=1 AND status='pending'")).length,1);
-  const ip='127.0.0.1';
-  const oldOrdering=service.ordering;
-  service.ordering=async(path,body)=>{
-    if(path==='result' && (await state(body.id))==='CANCELLED') return {eventId:randomUUID(),succeeded:false};
-    return oldOrdering(path,body);
-  };
-  const reply=(id,status)=>({vnp_TxnRef:id,vnp_Amount:5000000,vnp_ResponseCode:'00',
-    vnp_TransactionNo:123,vnp_TransactionType:'01',vnp_TransactionStatus:status,
-    vnp_SecureHash:'verified-by-sdk-mock',isVerified:true,isSuccess:true});
-  const pending=await create(20);
-  const token=service.cancelToken(pending);
-  assert.throws(()=>service.cancelCustomerCheckout(pending,'bad',ip),e=>e.getStatus()===403);
-  for(const bad of [{isVerified:false},{vnp_SecureHash:''},{vnp_TxnRef:randomUUID()},
-    {vnp_Amount:1},{vnp_TransactionStatus:'04'},{isSuccess:false}]){
-    service.vnpayService.queryDr=async()=>({...reply(pending,'01'),...bad});
-    await assert.rejects(service.cancelCustomerCheckout(pending,token,ip),e=>e.getStatus()===503);
-    assert.equal(await state(pending),'PENDING');
-  }
-  service.vnpayService.queryDr=async q=>reply(q.vnp_TxnRef,'01');
-  assert.deepEqual(await service.cancelCustomerCheckout(pending,token,ip),{released:true});
-  await service.cancelCheckout(pending,ip);
-  assert.equal(await state(pending),'CANCELLED');
-  assert.equal((await events(pending)).length,1);
-  await ipn(pending);
-  assert.equal(await state(pending),'SUCCEEDED_LATE');
-  await assert.rejects(service.cancelCheckout(pending,ip),e=>e.getStatus()===409);
-  const race=await create(21);
-  service.vnpayService.queryDr=async()=>{await ipn(race);return reply(race,'01')};
-  await assert.rejects(service.cancelCheckout(race,ip),e=>e.getStatus()===409);
-  assert.equal(await state(race),'SUCCESS');
-  assert.deepEqual(await events(race),[success]);
-  const collected=await create(22);
-  service.vnpayService.queryDr=async()=>reply(collected,'00');
-  await assert.rejects(service.cancelCheckout(collected,ip),e=>e.getStatus()===409);
-  assert.equal(await state(collected),'SUCCESS');
-  service.stripePaymentService.assertConfigured=()=>{};
-  service.stripePaymentService.retrieveCheckoutSession=async id=>({id,url:'https://stripe.test/'+id.slice('cs_transfer_'.length)});
-  const transferOld=await create(24);
-  service.vnpayService.queryDr=async()=>reply(transferOld,'01');
-  service.vnpayService.buildPaymentUrl=()=> 'https://gateway.test/unused';
-  service.configService.getOrThrow=()=> 'https://frontend.test/vnpay-return';
-  service.stripePaymentService.createCheckoutSession=async(id,tableId,tableCode,count,amount,target)=>({
-    id:'cs_transfer_'+id,expires_at:Math.floor(Date.now()/1000)+1800,
-    url:'https://stripe.test/'+id,
+const service = new PaymentsService(
+  db,
+  { verifyIpnCall: async () => ({ isVerified: true }), buildPaymentUrl: (o) => 'https://test/' + o.vnp_TxnRef },
+  stripe,
+  { getOrThrow: () => 'https://test/' },
+);
+const calls = [];
+service.ordering = async (path, body) => {
+  calls.push(path);
+  return orders[path](path === 'reserve' ? body : body.id);
+};
+const pay = (a, ref = a.attemptId) =>
+  service.handleVnpayIpn({
+    vnp_TxnRef: a.attemptId,
+    vnp_TransactionNo: ref,
+    vnp_Amount: String(a.amount * 100),
+    vnp_ResponseCode: '00',
+    vnp_TransactionStatus: '00',
   });
-  const transferA=await service.changeCheckout(transferOld,'STRIPE',ip,'staff');
-  const transferB=await service.changeCheckout(transferOld,'STRIPE',ip,'staff');
-  assert.equal(transferA.reference,transferB.reference);
-  assert.equal(transferA.paymentUrl,transferB.paymentUrl);
-  assert.equal(await state(transferOld),'CANCELLED');
-  assert.equal(await state(transferA.reference),'PENDING');
-  assert.equal((await query('SELECT 1 FROM payment_attempts WHERE previous_id=$1',[transferOld])).length,0);
-  const interrupted=await create(25);
-  service.vnpayService.queryDr=async()=>reply(interrupted,'01');
-  const normal=service.ordering;
-  const requests=[];
-  service.ordering=async(path,body)=>{
-    if(path==='transfer'){
-      requests.push(body);
-      if(requests.length===1)throw Error('lost transfer response');
+const start = (...orderIds) => service.createStaffPayment({ tableId: 1, orderIds, provider: 'VNPAY' }, '127.0.0.1');
+const event = async (id) => {
+  const rows = await q('select payload from payment_outbox_events where aggregate_id=$1', [id]);
+  assert.equal(rows.length, 1);
+  return rows[0].payload;
+};
+async function run() {
+  process.env.PAYMENT_INTERNAL_KEY = randomUUID();
+  await db.initialize();
+  await od.initialize();
+  for (const [name, source] of [
+    ['payment', db],
+    ['ordering', od],
+  ]) {
+    const root = name + '-service/migrations/';
+    for (const file of readdirSync(root)
+      .filter((f) => f.endsWith('.sql'))
+      .sort()) {
+      const sql = readFileSync(root + file, 'utf8');
+      if (file.startsWith('011')) {
+        if (name === 'payment') {
+          const id = randomUUID();
+          await q("insert into payment_transactions(id,provider,status,amount,table_id,expires_at) values($1,'CASH','SUCCESS',500,1,now())", [id]);
+          await q('insert into payment_transaction_orders values($1,900)', [id]);
+        }
+        await source.query(sql);
+      }
+      await source.query(sql);
     }
-    return normal(path,body);
+  }
+  assert.equal((await q("SELECT * FROM payment_transactions WHERE order_ids='{900}' AND successful_attempt_id=id")).length, 1);
+  console.log('PASS legacy payment preserved and migrations repeatable');
+  const runner = db.createQueryRunner();
+  try {
+    const tables = await runner.query("SELECT tablename FROM pg_tables WHERE schemaname='public'");
+    assert.deepEqual(db.entityMetadatas.map((m) => m.tableName).sort(), tables.map((t) => t.tablename).sort());
+    for (const metadata of db.entityMetadatas) {
+      const table = await runner.getTable(metadata.tableName);
+      const columns = metadata.columns.map((c) => [c.databaseName, db.driver.normalizeType(c), c.isNullable, c.isPrimary]);
+      assert.deepEqual(columns.sort(), table.columns.map((c) => [c.name, c.type, c.isNullable, c.isPrimary]).sort(), metadata.tableName);
+      const references = (keys) =>
+        keys.map((k) => [k.columnNames, k.referencedTableName ?? k.referencedEntityMetadata.tableName, k.referencedColumnNames]).sort();
+      assert.deepEqual(references(metadata.foreignKeys), references(table.foreignKeys), metadata.tableName);
+      await db.getRepository(metadata.target).find({ take: 1 });
+    }
+    console.log('PASS Payment entities match migrated tables, column types, nullability and keys');
+  } finally {
+    await runner.release();
+  }
+  await oq("insert into tables(name,capacity,table_code) values('Test',4,'TB23U6A8QK')");
+  await oq("insert into orders(table_id,tracking_code,status,total_amount) select 1,'ORDER'||n,'SERVED',50000 from generate_series(1,12) n");
+  const a = await start(1, 2);
+  const b = await service.changeCheckout(a.reference, 'VNPAY', '127.0.0.1', 'staff');
+  assert.equal(a.reference, b.reference);
+  assert.notEqual(a.attemptId, b.attemptId);
+  await Promise.all([pay(a), pay(b), pay(a)]);
+  assert.deepEqual(calls, ['reserve']);
+  const success = await event(a.reference);
+  assert.equal((await service.listReviews()).length, 1);
+  const duplicate = (await service.listReviews())[0];
+  assert.equal(duplicate.exception_type, 'DUPLICATE_PAYMENT');
+  await service.recordRefund(duplicate.id, { status: 'REFUNDED', amount: 100000, reference: 'r1' });
+  assert.equal((await service.listReviews()).length, 0);
+  await Promise.all([orders.applyPayment(success), orders.applyPayment(success)]);
+  assert.equal((await oq("SELECT * FROM orders WHERE status='PAID'")).length, 2);
+  assert.equal((await oq('SELECT * FROM checkout_reservations')).length, 0);
+  console.log('PASS stable payment ID, concurrent captures, replay, one final event, refund by attempt');
+  const old = await start(3);
+  await q("UPDATE payment_transactions SET expires_at=now()-interval '3 minutes',release_at=now()-interval '1 minute' WHERE id=$1", [old.reference]);
+  await service.reconcile();
+  await orders.applyPayment(await event(old.reference));
+  const next = await start(3);
+  await pay(old);
+  assert.equal((await service.listReviews())[0].exception_type, 'LATE_PAYMENT');
+  assert.equal((await oq('SELECT payment_id FROM checkout_reservations WHERE order_id=3'))[0].payment_id, next.reference);
+  await pay(next);
+  assert((await service.listReviews()).some((a) => a.exception_type === 'OVERLAPPING_RECEIPT'));
+  console.log('PASS expired hold, late receipt, overlapping session protected');
+  const grace = await start(4);
+  await q("UPDATE payment_transactions SET expires_at=now()-interval '1 minute',release_at=now()+interval '1 minute' WHERE id=$1", [grace.reference]);
+  await assert.rejects(service.changeCheckout(grace.reference, 'STRIPE', '127.0.0.1', 'staff'));
+  await pay(grace);
+  await orders.applyPayment(await event(grace.reference));
+  assert((await orders.result(grace.reference)).succeeded);
+  const rejected = await start(5);
+  await pay(rejected);
+  await oq('DELETE FROM checkout_reservations WHERE order_id=5');
+  await orders.applyPayment(await event(rejected.reference));
+  await q("UPDATE payment_outbox_events SET status='published',published_at=now()-interval '2 minutes' WHERE aggregate_id=$1", [rejected.reference]);
+  await service.reconcile();
+  assert((await service.listReviews()).some((x) => x.exception_type === 'INVALID_RESERVATION'));
+  console.log('PASS grace period, rejected application and reconciliation');
+  const s = await start(6);
+  const attempt = await service.changeCheckout(s.reference, 'STRIPE', '127.0.0.1', 'staff');
+  const session = { ...(await stripe.expireCheckoutSession('cs_' + attempt.attemptId)), status: 'complete', payment_status: 'paid' };
+  await service.completeStripePayment(session);
+  await service.completeStripePayment(session);
+  assert.equal((await event(s.reference)).data.method, 'STRIPE');
+  await pay(s);
+  assert((await service.listReviews()).some((x) => x.id === s.attemptId));
+  const cash = await start(8);
+  const waitResult = service.waitForResult.bind(service);
+  service.waitForResult = async (id) => {
+    await orders.applyPayment(await event(id));
+    return waitResult(id);
   };
-  await assert.rejects(service.changeCheckout(interrupted,'STRIPE',ip,'staff'),/lost transfer response/);
-  await query("UPDATE payment_attempts SET retry_at=now(),started_at=now()-interval '2 minutes' WHERE previous_id=$1",[interrupted]);
+  const paid = await service.collectAtCounter(cash.reference, 'CASH');
+  assert.equal(paid[0].paymentMethod, 'CASH');
+  await assert.rejects(service.collectAtCounter(cash.reference, 'CASH'));
+  const cancel = await start(9);
+  const send = service.ordering;
+  service.ordering = async (path, body) => {
+    if (path === 'result' && body.id === cancel.reference) await orders.applyPayment(await event(body.id));
+    return send(path, body);
+  };
+  await assert.throws(() => service.cancelCustomerCheckout(cancel.reference, 'invalid', '127.0.0.1'));
+  assert.deepEqual(await service.cancelCheckout(cancel.reference, '127.0.0.1'), { released: true });
+  await pay(cancel);
+  assert((await service.listReviews()).some((x) => x.id === cancel.attemptId && x.exception_type === 'LATE_PAYMENT'));
+  const expireStripe = await start(10);
+  await service.changeCheckout(expireStripe.reference, 'STRIPE', '127.0.0.1', 'staff');
+  await q("UPDATE payment_transactions SET expires_at=now()-interval '3 minutes', release_at=now()-interval '1 minute' WHERE id=$1", [
+    expireStripe.reference,
+  ]);
   await service.reconcile();
-  assert.equal(requests.length,2);
-  assert.deepEqual(requests[0],requests[1]);
-  const resumed=await service.changeCheckout(interrupted,'STRIPE',ip,'staff');
-  assert.equal(resumed.reference,requests[0].id);
-  await ipn(interrupted);
-  assert.equal(await state(interrupted),'SUCCEEDED_LATE');
-  await assert.rejects(service.changeCheckout(interrupted,'STRIPE',ip,'staff'));
-  const undelivered=await create(26);
-  await ipn(undelivered);
-  await query("UPDATE payment_outbox_events SET status='published',published_at=now()-interval '2 minutes' WHERE aggregate_id=$1",[undelivered]);
-  await service.reconcile();
-  assert.equal(await state(undelivered),'SUCCESS');
-  assert.equal((await query('SELECT status FROM payment_outbox_events WHERE aggregate_id=$1',[undelivered]))[0].status,'pending');
-  service.ordering=normal;
-  console.log('PASS stable transfer retry, late receipt and retry of unapplied success');
-  const stripeChange=await create(23);
-  await query("UPDATE payment_transactions SET provider='STRIPE',gateway_transaction_no='cs_change' WHERE id=$1",[stripeChange]);
-  const changeSession={...session,id:'cs_change',metadata:{paymentId:stripeChange,tableId:'1'},client_reference_id:stripeChange};
-  service.stripePaymentService.retrieveCheckoutSession=async()=>changeSession;
-  service.stripePaymentService.expireCheckoutSession=async()=>({...changeSession,status:'expired'});
-  assert.deepEqual(await service.cancelCheckout(stripeChange,ip),{released:true});
-  assert.equal(await state(stripeChange),'CANCELLED');
-  console.log('PASS checkout switch, permissions, uncertain result, concurrent receipt, delayed IPN and Stripe expiry');
-  console.log('PASS late payments, races, deduplication, offline recovery and refund');
+  await orders.applyPayment(await event(expireStripe.reference));
+  assert.equal((await oq('SELECT * FROM checkout_reservations WHERE order_id=10')).length, 0);
+  console.log('PASS counter, cancellation authority, Stripe expiry and release');
+  const lost = service.ordering;
+  service.ordering = async (path, body) => {
+    const value = await lost(path, body);
+    if (path === 'reserve') throw Error('timeout');
+    return value;
+  };
+  await assert.rejects(start(7), /timeout/);
+  assert.equal((await oq('SELECT * FROM checkout_reservations WHERE order_id=7')).length, 0);
+  console.log('PASS Stripe, previous link paid late, lost reserve response');
 }
-run().catch(e=>{console.error(e);process.exitCode=1}).finally(()=>db.isInitialized&&db.destroy());
+run()
+  .catch((e) => {
+    console.error(e);
+    process.exitCode = 1;
+  })
+  .finally(async () => {
+    for (const source of [db, od]) if (source.isInitialized) await source.destroy();
+  });

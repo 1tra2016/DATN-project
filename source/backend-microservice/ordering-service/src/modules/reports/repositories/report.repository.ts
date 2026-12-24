@@ -55,7 +55,7 @@ export class ReportRepository extends BaseRepository<Order> implements IReportRe
       .createQueryBuilder('oi')
       .innerJoin('oi.order', 'o')
       .select('oi.itemId', 'itemId')
-      .addSelect("(array_agg(oi.item_snapshot->>'name' ORDER BY oi.order_id DESC))[1]", 'itemName')
+      .addSelect('(array_agg(oi.item_name ORDER BY oi.order_id DESC))[1]', 'itemName')
       .addSelect('SUM(oi.quantity)', 'totalQuantity')
       .addSelect('SUM(oi.quantity * oi.priceAtOrder)', 'totalRevenue')
       .where('o.status = :status', {

@@ -2485,10 +2485,31 @@
             "JWT-auth": []
           }
         ],
-        "summary": "Cancel an online checkout or transfer it directly to another online method",
+        "summary": "Create another attempt or cancel the checkout",
         "tags": [
           "Payments"
-        ]
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "provider": {
+                    "type": "string",
+                    "enum": [
+                      "VNPAY",
+                      "STRIPE",
+                      "CASH",
+                      "TRANSFER"
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        }
       }
     },
     "/api/payments/customer/checkout/{paymentId}/change-method": {
@@ -2544,7 +2565,57 @@
             }
           }
         },
-        "summary": "Verify and cancel this browser’s pending checkout before switching methods",
+        "summary": "Create another attempt or cancel the checkout",
+        "tags": [
+          "Payments"
+        ]
+      }
+    },
+    "/api/payments/customer/checkout/{paymentId}/status": {
+      "post": {
+        "operationId": "PaymentsController_sessionStatus",
+        "parameters": [
+          {
+            "name": "paymentId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "cancelToken"
+                ],
+                "properties": {
+                  "cancelToken": {
+                    "type": "string",
+                    "pattern": "^[a-f0-9]{64}$"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Read checkout status for the originating browser",
         "tags": [
           "Payments"
         ]
@@ -3139,7 +3210,6 @@
             "enum": [
               "PREPARING",
               "SERVED",
-              "PAID",
               "CANCEL"
             ],
             "type": "string",
@@ -3149,16 +3219,6 @@
             "type": "string",
             "maxLength": 255,
             "example": "Customer changed their mind"
-          },
-          "paymentMethod": {
-            "enum": [
-              "CASH",
-              "TRANSFER",
-              "VNPAY",
-              "STRIPE"
-            ],
-            "type": "string",
-            "description": "Required when status = PAID"
           }
         },
         "required": [

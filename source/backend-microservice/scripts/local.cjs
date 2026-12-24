@@ -119,17 +119,37 @@ async function main() {
     await db.connect();
     if (!(await db.query("select 1 from pg_tables where schemaname='public'")).rowCount)
       await db.query(fs.readFileSync(name + '-service/migrations/001-schema.sql', 'utf8'));
+    const upgraded = ['payment','ordering'].includes(name) && (await db.query(
+      "SELECT 1 FROM information_schema.columns WHERE table_schema='public' AND table_name=$1 AND column_name=$2",
+      name==='payment'?['payment_transactions','order_ids']:['checkout_reservations','release_at']
+    )).rowCount;
+    if (!upgraded) {
     if(name==='payment')await db.query(fs.readFileSync('payment-service/migrations/003-late-payments.sql','utf8'));
     if(name==='ordering')await db.query(fs.readFileSync('ordering-service/migrations/003-reservations.sql','utf8'));
     if(name==='payment')await db.query(fs.readFileSync('payment-service/migrations/002-refunds.sql','utf8'));
-    if (['ordering','catalog'].includes(name)) await db.query(fs.readFileSync(name + '-service/migrations/002-availability.sql', 'utf8'));
-    if (['payment','catalog'].includes(name)) await db.query(fs.readFileSync(name + '-service/migrations/004-tracing.sql', 'utf8'));
+    if (name === 'ordering') await db.query(fs.readFileSync('ordering-service/migrations/002-availability.sql', 'utf8'));
+    if (name === 'payment') await db.query(fs.readFileSync('payment-service/migrations/004-tracing.sql', 'utf8'));
     if (name === 'catalog') await db.query(fs.readFileSync('catalog-service/migrations/005-restrict-category-delete.sql', 'utf8'));
-    if (name === 'catalog') await db.query(fs.readFileSync('catalog-service/migrations/006-hard-delete-items.sql', 'utf8'));
-    if (name === 'catalog') await db.query(fs.readFileSync('catalog-service/migrations/007-inline-item-version.sql', 'utf8'));
+    if (name === 'catalog') {
+      const legacy = await db.query(`
+        SELECT to_regclass('public.catalog_item_versions') AS versions,
+               EXISTS (SELECT 1 FROM information_schema.columns
+                       WHERE table_schema='public' AND table_name='items' AND column_name='deleted_at') AS soft_delete`);
+      if (legacy.rows[0].soft_delete) {
+        for (const migration of ['002-availability', '004-tracing', '006-hard-delete-items'])
+          await db.query(fs.readFileSync('catalog-service/migrations/' + migration + '.sql', 'utf8'));
+      }
+      if (legacy.rows[0].soft_delete || legacy.rows[0].versions)
+        await db.query(fs.readFileSync('catalog-service/migrations/007-inline-item-version.sql', 'utf8'));
+    }
     if (['catalog', 'ordering'].includes(name)) await db.query(fs.readFileSync(name + '-service/migrations/010-direct-menu.sql', 'utf8'));
+    if (name === 'catalog') await db.query(fs.readFileSync('catalog-service/migrations/011-remove-item-version.sql', 'utf8'));
+    if (name === 'catalog') await db.query(fs.readFileSync('catalog-service/migrations/012-required-item-category.sql', 'utf8'));
     if (['ordering','payment'].includes(name)) await db.query(fs.readFileSync(name+'-service/migrations/008-table-code.sql','utf8'));
     if (['ordering','payment'].includes(name)) await db.query(fs.readFileSync(name+'-service/migrations/009-transfer.sql','utf8'));
+      if (['ordering','payment'].includes(name)) await db.query(fs.readFileSync(name+'-service/migrations/011-payment-sessions.sql','utf8'));
+    }
+    if (name === 'ordering') await db.query(fs.readFileSync('ordering-service/migrations/012-order-item-name.sql', 'utf8'));
     await db.end();
     if (infraOnly) continue;
     const { cwd, env } = serviceConfig(name, apiPort, password);

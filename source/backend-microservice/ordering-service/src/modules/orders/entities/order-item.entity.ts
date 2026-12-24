@@ -1,6 +1,5 @@
 import { Entity, Column, ManyToOne, JoinColumn, PrimaryColumn } from 'typeorm';
 import { Order } from './order.entity.js';
-import type { ItemSnapshot } from '../catalog.client.js';
 
 /**
  * Junction table linking an order to its menu items.
@@ -14,6 +13,9 @@ export class OrderItem {
 
   @PrimaryColumn({ name: 'item_id' })
   itemId: number;
+
+  @Column({ name: 'item_name', type: 'text' })
+  itemName: string;
 
   @Column({ type: 'int' })
   quantity: number;
@@ -34,6 +36,4 @@ export class OrderItem {
   @JoinColumn({ name: 'order_id' })
   order: Order;
 
-  @Column({name:'item_snapshot',type:'jsonb'})
-  item: ItemSnapshot;
 }

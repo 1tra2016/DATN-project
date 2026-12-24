@@ -50,13 +50,13 @@ module.exports=async({env,headers,call,ordering,payment,launch,children,body,tab
  return base+'vnpay-ipn?'+data+'&vnp_SecureHash='+hash;
  };
  const send=async url=>(await fetch(url)).json();
- assert.equal((await send(await ipn(tx.reference,1))).RspCode,'04');
- const url=await ipn(tx.reference,tx.amount);
+ assert.equal((await send(await ipn(tx.attemptId,1))).RspCode,'04');
+ const url=await ipn(tx.attemptId,tx.amount);
  const exited=once(children[2],'exit');children[2].kill();await exited;
  assert.equal((await send(url)).RspCode,'00');
  assert.equal((await send(url)).RspCode,'00');
- assert.equal((await payment.query("select * from payment_transactions where id=$1 and status='PENDING' and confirmed_at IS NOT NULL",[tx.reference])).rowCount,1);
- assert.equal((await payment.query('select * from payment_webhook_events where payment_id=$1',[tx.reference])).rowCount,1);
+ assert.equal((await payment.query("select * from payment_transactions where id=$1 and status='SUCCESS' and successful_attempt_id IS NOT NULL",[tx.reference])).rowCount,1);
+ assert.equal((await payment.query('select * from payment_attempts where payment_id=$1',[tx.reference])).rowCount,1);
  await launch('ordering');
  await eventually("select 1 where (select count(*) from orders where id=any($1) and status='PAID')=2",[x.id,y.id]);
  assert.equal((await payment.query("select * from payment_transactions where id=$1 and status='SUCCESS'",[tx.reference])).rowCount,1);
@@ -66,11 +66,9 @@ module.exports=async({env,headers,call,ordering,payment,launch,children,body,tab
  const ref=new URL(payUrl).searchParams.get('vnp_TxnRef');
  assert(ref.startsWith(z.id+'-'));
  assert.equal((await send(await ipn(ref,50000,'24'))).RspCode,'00');
- await eventually('select 1 where not exists(select 1 from checkout_reservations where order_id=$1)',z.id);
  const id=randomUUID(),session='cs_test_'+id;
- await ordering.query("insert into checkout_reservations(order_id,payment_id,method,amount) values($1,$2,'STRIPE',50000)",[z.id,id]);
- await payment.query("insert into payment_transactions(id,provider,table_id,amount,expires_at,gateway_transaction_no) values($1,'STRIPE',$2,50000,now()+interval '30 minutes',$3)",[id,tableId,session]);
- await payment.query('insert into payment_transaction_orders values($1,$2)',[id,z.id]);
+ const parent=(await ordering.query('SELECT payment_id FROM checkout_reservations WHERE order_id=$1',[z.id])).rows[0].payment_id;
+ await payment.query("INSERT INTO payment_attempts(id,payment_id,provider,amount,expires_at,gateway_transaction_no) VALUES($1,$2,'STRIPE',50000,now()+interval '15 minutes',$3)",[id,parent,session]);
  const payload=JSON.stringify({id:'evt_'+id,type:'checkout.session.completed',data:{object:{id:session,metadata:{paymentId:id,tableId:String(tableId)},currency:'vnd',amount_total:50000,client_reference_id:id,status:'complete',payment_status:'paid'}}});
  const t=Math.floor(Date.now()/1000),signature=createHmac('sha256',env.STRIPE_WEBHOOK_SECRET).update(t+'.'+payload).digest('hex');
  for(const sig of ['bad',signature,signature]){
@@ -78,14 +76,14 @@ module.exports=async({env,headers,call,ordering,payment,launch,children,body,tab
  assert.equal(r.status,sig==='bad'?400:200);
  }
  await eventually("select * from orders where id=$1 and status='PAID' and payment_method='STRIPE'",z.id);
- assert.equal((await payment.query('select * from payment_outbox_events where aggregate_id=$1',[id])).rowCount,1);
+ assert.equal((await payment.query('select * from payment_outbox_events where aggregate_id=$1',[parent])).rowCount,1);
  const refundUrl=env.PAYMENT_URL+'/api/internal/refunds/'+id;
  const refundBody={status:'REFUND_PENDING',amount:50000,reason:'Manual test refund'};
  const refund1=await fetch(refundUrl,{method:'POST',headers:{'content-type':'application/json','x-payment-key':env.PAYMENT_INTERNAL_KEY},body:JSON.stringify(refundBody)});
  const refund2=await fetch(refundUrl,{method:'POST',headers:{'content-type':'application/json','x-payment-key':env.PAYMENT_INTERNAL_KEY},body:JSON.stringify(refundBody)});
  assert.equal(refund1.status,200);
  assert.equal(refund2.status,200);
- assert.equal((await refund1.json()).data.paymentId,id);
- assert.equal((await payment.query('select * from payment_refunds where payment_id=$1',[id])).rowCount,1);
- console.log('PASS PaymentFailed release, signed Stripe webhook, duplicate and invalid signature');
+ assert.equal((await refund1.json()).data.attemptId,id);
+ assert.equal((await payment.query('select * from payment_refunds where attempt_id=$1',[id])).rowCount,1);
+ console.log('PASS failed attempt keeps session, signed Stripe webhook, duplicate and invalid signature');
 };

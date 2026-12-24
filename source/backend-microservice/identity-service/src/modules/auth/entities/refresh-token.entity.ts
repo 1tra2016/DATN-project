@@ -2,7 +2,7 @@ import {
   Entity,
   PrimaryColumn,
   Column,
-  ManyToOne,
+  OneToOne,
   JoinColumn,
 } from 'typeorm';
 import { User } from '@modules/users/entities/user.entity.js';
@@ -18,7 +18,7 @@ export class RefreshToken {
   @PrimaryColumn({ type: 'varchar', length: 36 })
   id: string;
 
-  @Column({ name: 'user_id', type: 'int', unique: true })
+  @Column({ name: 'user_id', type: 'int' })
   userId: number;
 
   @Column({ name: 'token_hash', type: 'varchar', length: 512 })
@@ -30,7 +30,7 @@ export class RefreshToken {
   @Column({ name: 'revoked_at', type: 'timestamp', nullable: true })
   revokedAt: Date | null;
 
-  @ManyToOne(() => User, { onDelete: 'CASCADE' })
+  @OneToOne(() => User, { nullable: false, onDelete: 'CASCADE' })
   @JoinColumn({ name: 'user_id' })
   user: User;
 }

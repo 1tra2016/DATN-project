@@ -53,6 +53,11 @@ async function main() {
     await admin.query('create database ' + database);
     databases[name] = await db(database);
     await databases[name].query(require('node:fs').readFileSync(name + '-service/migrations/001-schema.sql', 'utf8'));
+    const upgraded = ['payment','ordering'].includes(name) && (await databases[name].query(
+      "SELECT 1 FROM information_schema.columns WHERE table_schema='public' AND table_name=$1 AND column_name=$2",
+      name==='payment'?['payment_transactions','order_ids']:['checkout_reservations','release_at']
+    )).rowCount;
+    if (!upgraded) {
     if(name==='payment')await databases[name].query(fs.readFileSync('payment-service/migrations/003-late-payments.sql','utf8'));
     if(name==='ordering')await databases[name].query(fs.readFileSync('ordering-service/migrations/003-reservations.sql','utf8'));
     if (['ordering','catalog'].includes(name)) await databases[name].query(fs.readFileSync(name + '-service/migrations/002-availability.sql', 'utf8'));
@@ -61,9 +66,15 @@ async function main() {
     if (name === 'catalog') await databases[name].query(fs.readFileSync('catalog-service/migrations/006-hard-delete-items.sql', 'utf8'));
     if (name === 'catalog') await databases[name].query(fs.readFileSync('catalog-service/migrations/007-inline-item-version.sql', 'utf8'));
     if (['catalog', 'ordering'].includes(name)) await databases[name].query(fs.readFileSync(name + '-service/migrations/010-direct-menu.sql', 'utf8'));
+    if (name === 'catalog') await databases[name].query(fs.readFileSync('catalog-service/migrations/011-remove-item-version.sql', 'utf8'));
+    if (name === 'catalog') await databases[name].query(fs.readFileSync('catalog-service/migrations/012-required-item-category.sql', 'utf8'));
     if (['ordering','payment'].includes(name)) await databases[name].query(fs.readFileSync(name+'-service/migrations/008-table-code.sql','utf8'));
     if (['ordering','payment'].includes(name)) await databases[name].query(fs.readFileSync(name+'-service/migrations/009-transfer.sql','utf8'));
+      if (['ordering','payment'].includes(name)) await databases[name].query(fs.readFileSync(name+'-service/migrations/011-payment-sessions.sql','utf8'));
+    }
+    if (name === 'ordering') await databases[name].query(fs.readFileSync('ordering-service/migrations/012-order-item-name.sql', 'utf8'));
   }
+  await require('./order-item-migration.cjs')(databases.ordering);
   async function launch(name) {
     const i = ['identity', 'catalog', 'ordering', 'payment'].indexOf(name);
     const child = spawn(process.execPath, [name + '-service/dist/main.js'], {
@@ -92,15 +103,13 @@ async function main() {
     identity: ['users', 'refresh_tokens', 'reset_password_tokens'],
     catalog: ['categories', 'items'],
     ordering: [
-      'processed_events',
       'order_items',
       'orders',
       'tables',
       'order_cancellations',
-      'checkout_reservations','checkout_results','checkout_transfers'],
-    payment:['payment_exceptions','payment_outbox_events','payment_attempts','payment_refunds','payment_webhook_events',
+      'checkout_reservations','checkout_results'],
+    payment:['payment_outbox_events','payment_attempts','payment_refunds',
       'payment_transactions',
-      'payment_transaction_orders',
     ],
   };
   for (const [name, c] of Object.entries(databases)) {
@@ -113,7 +122,7 @@ async function main() {
     require('bcryptjs').hashSync(password, 6),
   ]);
   const tableId = (await ordering.query("insert into tables(name,capacity,table_code) values('A',4,'TB23U6A8QK') returning id")).rows[0].id;
-  await catalog.query("insert into items(name,price) values('Tea',25000)");
+  await catalog.query("WITH c AS (INSERT INTO categories(name) VALUES ('Drinks') RETURNING id) INSERT INTO items(name,price,category_id) SELECT 'Tea',25000,id FROM c");
   async function call(url, body, headers = {}, status = 200, method = body ? 'POST' : 'GET') {
     const r = await fetch(url, { method, headers: { 'content-type': 'application/json', ...headers }, body: JSON.stringify(body) });
     if (url.endsWith('/auth/login')) {
@@ -144,7 +153,7 @@ async function main() {
   assert.equal((await call(env.ORDERING_URL+'/api/customer/tables/'+tableCode+'/orders'))[0].trackingCode,order.trackingCode);
   assert.equal(Number(order.totalAmount), 50000);
   const detail = await call(env.ORDERING_URL + '/api/orders/' + order.id, undefined, headers);
-  assert.equal(detail.orderItems[0].item.name, 'Tea');
+  assert.equal(detail.orderItems[0].itemName, 'Tea');
   assert(!('item' in order.orderItems[0]));
   if (process.argv.includes('--table-code')) {
     const tracked = await call(env.ORDERING_URL+'/api/orders/track/'+order.trackingCode);
@@ -187,17 +196,14 @@ async function main() {
     assert.equal(callback.searchParams.get('tableCode'),tableCode);
     assert.equal(callback.searchParams.has('tableId'),false);
     assert.equal((await databases.payment.query('select table_id from payment_transactions where id=$1',[tx.reference])).rows[0].table_id, tableId);
-    const transferUrl=env.ORDERING_URL+'/api/internal/checkout/transfer';
-    const auth={'x-payment-key':env.PAYMENT_INTERNAL_KEY};
-    const move={previousId:tx.reference,id:randomUUID(),tableId,orderIds:[order.id],
-      method:'STRIPE',previousMethod:'VNPAY',amount:Number(order.totalAmount)};
-    await call(transferUrl,move,{},403);
-    await call(transferUrl,{...move,amount:1},auth,409);
-    const responses=await Promise.all([call(transferUrl,move,auth,201),call(transferUrl,move,auth,201)]);
-    assert.deepEqual(responses[0],responses[1]);
-    await call(transferUrl,{...move,id:randomUUID()},auth,409);
-    assert.equal((await ordering.query('select payment_id from checkout_reservations where order_id=$1',[order.id])).rows[0].payment_id,move.id);
-    console.log('PASS atomic transfer, concurrent replay and conflicting IDs');
+    const status = await call(env.PAYMENT_URL+'/api/payments/customer/checkout/'+tx.reference+'/status',
+      {cancelToken:tx.cancelToken});
+    assert.equal(status.status,'PENDING');
+    const again=await call(env.PAYMENT_URL+'/api/payments/customer/checkout/'+tx.reference+'/change-method',
+      {cancelToken:tx.cancelToken,provider:'VNPAY'});
+    assert.equal(again.reference,tx.reference);
+    assert.notEqual(again.attemptId,tx.attemptId);
+    assert.equal((await ordering.query('select payment_id from checkout_reservations where order_id=$1',[order.id])).rows[0].payment_id,tx.reference);
     console.log('PASS table code, redirect, order, reservation and VNPay callback URL');
     return;
   }
@@ -239,7 +245,7 @@ async function main() {
   await call(env.CATALOG_URL + '/api/items/1', undefined, headers, 404, 'DELETE');
   await call(env.ORDERING_URL + '/api/orders', body, {}, 404);
   const historic = await call(env.ORDERING_URL + '/api/orders/track/' + order.trackingCode);
-  assert.equal(historic.orderItems[0].item.name, 'Tea');
+  assert.equal(historic.orderItems[0].itemName, 'Tea');
   assert.equal(Number(historic.orderItems[0].priceAtOrder), 25000);
   const sales = await call(env.ORDERING_URL + '/api/reports/bestsellers', undefined, headers);
   assert.ok(sales.some(row => row.itemName === 'Tea'));

@@ -105,7 +105,7 @@ async function requestApi<S extends z.ZodType>(
     if (
       path === "payments/customer/checkout" &&
       response.status === 409 &&
-      message === "Đơn hàng đang có yêu cầu hủy. Vui lòng liên hệ quầy thu ngân để được hỗ trợ."
+      message === "Resolve the pending cancellation request before accepting payment"
     ) {
       throw new Error(
         "Đơn hàng đang có yêu cầu hủy. Vui lòng liên hệ quầy thu ngân để được hỗ trợ.",
@@ -205,6 +205,17 @@ export async function createCustomerPayment(
       method: "POST",
       body: JSON.stringify(parsedInput.data),
     },
+  );
+  return response.data;
+}
+
+export async function checkoutStatus(reference: string, cancelToken: string) {
+  const response = await requestApi(
+    `payments/customer/checkout/${encodeURIComponent(reference)}/status`,
+    z.object({ success: z.literal(true), data: z.object({
+      status: z.string(), expiresAt: z.string(), releaseAt: z.string(),
+    }) }),
+    { method: "POST", body: JSON.stringify({ cancelToken }) },
   );
   return response.data;
 }

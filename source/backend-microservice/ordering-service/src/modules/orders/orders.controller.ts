@@ -47,10 +47,6 @@ export class OrdersController {
   @ApiResponse({ status: 404, description: 'Table not found' })
   async createOrder(@Body() dto: CreateOrderDto) {
     const order = await this.ordersService.createOrder(dto);
-    // The legacy create response contains line values only. Detail reads include item metadata.
-    for (const line of order.orderItems ?? []) {
-      Object.defineProperty(line, 'item', { enumerable: false });
-    }
     const { tableId, table, ...data } = order;
     return ApiResponseDto.success({ ...data, tableCode: dto.tableCode }, 'Order placed successfully');
   }
@@ -186,7 +182,7 @@ export class CustomerTableOrdersController {
       totalAmount: order.totalAmount,
       orderItems: order.orderItems.map((orderItem) => ({
         itemId: orderItem.itemId,
-        name: orderItem.item.name,
+        name: orderItem.itemName,
         quantity: orderItem.quantity,
         priceAtOrder: orderItem.priceAtOrder,
         note: orderItem.note,
