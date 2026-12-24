@@ -1,0 +1,1878 @@
+ Image dant-payment Building 
+ Image dant-customer-migrate Building 
+ Image dant-customer-web Building 
+ Image dant-admin-web Building 
+ Image dant-ordering Building 
+ Image dant-identity-seed Building 
+ Image dant-identity Building 
+ Image dant-catalog Building 
+ Image dant-gateway Building 
+#1 [internal] load local bake definitions
+#1 reading from stdin 5.18kB done
+#1 DONE 0.0s
+
+#2 [admin-web internal] load build definition from Dockerfile
+#2 transferring dockerfile: 1.63kB done
+#2 DONE 0.0s
+
+#3 [admin-web internal] load metadata for docker.io/library/node:20-alpine
+#3 DONE 2.0s
+
+#4 [admin-web internal] load .dockerignore
+#4 transferring context: 469B done
+#4 DONE 0.0s
+
+#5 [admin-web deps 1/5] FROM docker.io/library/node:20-alpine@sha256:fb4cd12c85ee03686f6af5362a0b0d56d50c58a04632e6c0fb8363f609372293
+#5 resolve docker.io/library/node:20-alpine@sha256:fb4cd12c85ee03686f6af5362a0b0d56d50c58a04632e6c0fb8363f609372293 0.0s done
+#5 DONE 0.1s
+
+#6 [admin-web internal] load build context
+#6 transferring context: 1.54MB 0.1s done
+#6 DONE 0.1s
+
+#7 [admin-web builder 2/5] WORKDIR /app
+#7 DONE 0.2s
+
+#8 [admin-web deps 2/5] RUN apk add --no-cache libc6-compat
+#8 ...
+
+#9 [admin-web runner 3/9] RUN addgroup --system --gid 1001 nodejs
+#9 DONE 0.3s
+
+#10 [admin-web runner 4/9] RUN adduser --system --uid 1001 nextjs
+#10 DONE 0.3s
+
+#8 [admin-web deps 2/5] RUN apk add --no-cache libc6-compat
+#8 1.596 (1/3) Installing musl-obstack (1.2.3-r2)
+#8 1.599 (2/3) Installing libucontext (1.3.3-r0)
+#8 1.601 (3/3) Installing gcompat (1.1.0-r4)
+#8 1.606 OK: 11.0 MiB in 21 packages
+#8 DONE 1.7s
+
+#11 [admin-web deps 3/5] WORKDIR /app
+#11 DONE 0.1s
+
+#12 [admin-web deps 4/5] COPY package.json package-lock.json ./
+#12 DONE 0.1s
+
+#13 [admin-web deps 5/5] RUN npm ci
+#13 9.780 npm warn deprecated node-domexception@1.0.0: Use your platform's native DOMException instead
+#13 108.0 
+#13 108.0 added 668 packages, and audited 669 packages in 2m
+#13 108.0 
+#13 108.0 247 packages are looking for funding
+#13 108.0   run `npm fund` for details
+#13 108.9 
+#13 108.9 40 vulnerabilities (16 moderate, 19 high, 5 critical)
+#13 108.9 
+#13 108.9 To address issues that do not require attention, run:
+#13 108.9   npm audit fix
+#13 108.9 
+#13 108.9 To address all issues, run:
+#13 108.9   npm audit fix --force
+#13 108.9 
+#13 108.9 Run `npm audit` for details.
+#13 108.9 npm notice
+#13 108.9 npm notice New major version of npm available! 10.8.2 -> 12.2.3
+#13 108.9 npm notice Changelog: https://github.com/npm/cli/releases/tag/v12.2.3
+#13 108.9 npm notice To update run: npm install -g npm@12.2.3
+#13 108.9 npm notice
+#13 DONE 110.5s
+
+#14 [admin-web builder 3/5] COPY --from=deps /app/node_modules ./node_modules
+#14 DONE 10.6s
+
+#15 [admin-web builder 4/5] COPY . .
+#15 DONE 0.4s
+
+#16 [admin-web builder 5/5] RUN npm run build
+#16 0.761 
+#16 0.761 > web-admin@0.1.0 build
+#16 0.761 > next build
+#16 0.761 
+#16 1.517 ▲ Next.js 16.2.9 (Turbopack)
+#16 1.517 
+#16 1.561   Creating an optimized production build ...
+#16 18.88 ✓ Compiled successfully in 16.9s
+#16 18.89   Running TypeScript ...
+#16 32.30   Finished TypeScript in 13.4s ...
+#16 32.31   Collecting page data using 3 workers ...
+#16 33.24   Generating static pages using 3 workers (0/16) ...
+#16 33.62   Generating static pages using 3 workers (4/16) 
+#16 33.70   Generating static pages using 3 workers (8/16) 
+#16 33.80   Generating static pages using 3 workers (12/16) 
+#16 33.93 ✓ Generating static pages using 3 workers (16/16) in 687ms
+#16 33.93   Finalizing page optimization ...
+#16 34.27 
+#16 34.27 Route (app)
+#16 34.27 ┌ ƒ /
+#16 34.27 ├ ○ /_not-found
+#16 34.27 ├ ƒ /api/auth/[...nextauth]
+#16 34.27 ├ ƒ /cashier
+#16 34.27 ├ ƒ /cashier/payment-return
+#16 34.27 ├ ƒ /dashboard
+#16 34.27 ├ ƒ /kitchen
+#16 34.27 ├ ƒ /list
+#16 34.27 ├ ƒ /login
+#16 34.27 ├ ƒ /menu
+#16 34.27 ├ ƒ /orders
+#16 34.27 ├ ƒ /profile
+#16 34.27 ├ ƒ /select-role
+#16 34.27 ├ ƒ /staffs
+#16 34.27 ├ ƒ /tables
+#16 34.27 └ ○ /test-order
+#16 34.27 
+#16 34.27 
+#16 34.27 ƒ Proxy (Middleware)
+#16 34.27 
+#16 34.27 ○  (Static)   prerendered as static content
+#16 34.27 ƒ  (Dynamic)  server-rendered on demand
+#16 34.27 
+#16 34.38 npm notice
+#16 34.38 npm notice New major version of npm available! 10.8.2 -> 12.2.3
+#16 34.38 npm notice Changelog: https://github.com/npm/cli/releases/tag/v12.2.3
+#16 34.38 npm notice To update run: npm install -g npm@12.2.3
+#16 34.38 npm notice
+#16 DONE 34.5s
+
+#17 [admin-web runner 5/9] COPY --from=builder /app/public ./public
+#17 DONE 0.1s
+
+#18 [admin-web runner 6/9] RUN mkdir .next
+#18 DONE 0.3s
+
+#19 [admin-web runner 7/9] RUN chown nextjs:nodejs .next
+#19 DONE 0.3s
+
+#20 [admin-web runner 8/9] COPY --from=builder --chown=nextjs:nodejs /app/.next/standalone ./
+#20 DONE 0.4s
+
+#21 [admin-web runner 9/9] COPY --from=builder --chown=nextjs:nodejs /app/.next/static ./.next/static
+#21 DONE 0.1s
+
+#22 [admin-web] exporting to image
+#22 exporting layers
+#22 exporting layers 3.4s done
+#22 exporting manifest sha256:1a67772473da9fd2663cd68977a5c43d9e8204c0569b827879563dd57fa86909 0.0s done
+#22 exporting config sha256:ac604a7d57261b25fb9b1a3af0e5f0370aceae88718096cdb19ed42be7b3b1e7 0.0s done
+#22 exporting attestation manifest sha256:a7336c42615dd6d8a9327fe955030c1862834995d6227a48585df3a6fdfa1ff2 0.0s done
+#22 exporting manifest list sha256:fc719064ef61ceefd40fdfa39cf233d4e922f636b56f5fd4db6e251f28abcb48 0.0s done
+#22 naming to docker.io/library/dant-admin-web:latest done
+#22 unpacking to docker.io/library/dant-admin-web:latest
+#22 unpacking to docker.io/library/dant-admin-web:latest 0.8s done
+#22 DONE 4.3s
+
+#23 [admin-web] resolving provenance for metadata file
+#23 DONE 0.0s
+
+#24 [catalog internal] load build definition from Dockerfile
+#24 transferring dockerfile: 391B done
+#24 DONE 0.1s
+
+#25 [catalog internal] load metadata for docker.io/library/node:24-bookworm-slim
+#25 DONE 1.6s
+
+#26 [catalog internal] load .dockerignore
+#26 transferring context: 124B done
+#26 DONE 0.0s
+
+#27 [catalog build 1/7] FROM docker.io/library/node:24-bookworm-slim@sha256:57701ab7c5e907b8a28c043c4ae5dad66156fc2016bc05602f07d688cf2c0202
+#27 resolve docker.io/library/node:24-bookworm-slim@sha256:57701ab7c5e907b8a28c043c4ae5dad66156fc2016bc05602f07d688cf2c0202 0.0s done
+#27 DONE 0.2s
+
+#28 [catalog internal] load build context
+#28 transferring context: 589.87kB 0.0s done
+#28 DONE 0.1s
+
+#29 [catalog build 2/7] WORKDIR /app
+#29 DONE 0.2s
+
+#30 [catalog build 3/7] COPY package*.json ./
+#30 DONE 0.1s
+
+#31 [catalog build 4/7] RUN npm ci
+#31 4.953 npm warn deprecated inflight@1.0.6: This module is not supported, and leaks memory. Do not use it. Check out lru-cache if you want a good and tested way to coalesce async requests by a key value, which is much more comprehensive and powerful.
+#31 7.742 npm warn deprecated glob@7.2.3: Old versions of glob are not supported, and contain widely publicized security vulnerabilities, which have been fixed in the current version. Please update. Support for old versions may be purchased (at exorbitant rates) by contacting i@izs.me
+#31 8.560 npm warn deprecated @opentelemetry/sdk-trace-node@2.2.0: Use @opentelemetry/sdk-trace package
+#31 11.35 npm warn deprecated glob@10.5.0: Old versions of glob are not supported, and contain widely publicized security vulnerabilities, which have been fixed in the current version. Please update. Support for old versions may be purchased (at exorbitant rates) by contacting i@izs.me
+#31 11.38 npm warn deprecated glob@10.5.0: Old versions of glob are not supported, and contain widely publicized security vulnerabilities, which have been fixed in the current version. Please update. Support for old versions may be purchased (at exorbitant rates) by contacting i@izs.me
+#31 11.47 npm warn deprecated glob@10.5.0: Old versions of glob are not supported, and contain widely publicized security vulnerabilities, which have been fixed in the current version. Please update. Support for old versions may be purchased (at exorbitant rates) by contacting i@izs.me
+#31 16.38 npm warn deprecated @opentelemetry/sdk-trace-base@2.2.0: Use @opentelemetry/sdk-trace package
+#31 97.56 
+#31 97.56 added 968 packages, and audited 969 packages in 2m
+#31 97.56 
+#31 97.56 170 packages are looking for funding
+#31 97.56   run `npm fund` for details
+#31 97.87 
+#31 97.87 50 vulnerabilities (33 moderate, 13 high, 4 critical)
+#31 97.87 
+#31 97.87 To address issues that do not require attention, run:
+#31 97.87   npm audit fix
+#31 97.87 
+#31 97.87 To address all issues (including breaking changes), run:
+#31 97.87   npm audit fix --force
+#31 97.87 
+#31 97.87 Run `npm audit` for details.
+#31 97.87 npm warn install-scripts 3 packages have install scripts not yet covered by allowScripts:
+#31 97.87 npm warn install-scripts   @scarf/scarf@1.4.0 (postinstall: node ./report.js)
+#31 97.87 npm warn install-scripts   protobufjs@7.6.6 (postinstall: node scripts/postinstall)
+#31 97.87 npm warn install-scripts   unrs-resolver@1.12.2 (postinstall: node postinstall.js)
+#31 97.87 npm warn install-scripts
+#31 97.87 npm warn install-scripts Run `npm install-scripts ls` to review, or `npm install-scripts approve <pkg>` to allow.
+#31 97.87 npm notice
+#31 97.87 npm notice New major version of npm available! 11.21.3 -> 12.2.3
+#31 97.87 npm notice Changelog: https://github.com/npm/cli/releases/tag/v12.2.3
+#31 97.87 npm notice To update run: npm install -g npm@12.2.3
+#31 97.87 npm notice
+#31 DONE 99.0s
+
+#32 [catalog build 5/7] COPY tsconfig*.json nest-cli.json ./
+#32 DONE 0.6s
+
+#33 [catalog build 6/7] COPY src ./src
+#33 DONE 0.1s
+
+#34 [catalog build 7/7] RUN npm run build && npm prune --omit=dev
+#34 0.419 
+#34 0.419 > catalog-service@0.0.1 build
+#34 0.419 > nest build && tsc-alias
+#34 0.419 
+#34 134.2 
+#34 134.2 removed 688 packages, and audited 281 packages in 2m
+#34 134.2 
+#34 134.2 53 packages are looking for funding
+#34 134.2   run `npm fund` for details
+#34 134.3 
+#34 134.3 24 vulnerabilities (14 moderate, 9 high, 1 critical)
+#34 134.3 
+#34 134.3 To address issues that do not require attention, run:
+#34 134.3   npm audit fix
+#34 134.3 
+#34 134.3 To address all issues (including breaking changes), run:
+#34 134.3   npm audit fix --force
+#34 134.3 
+#34 134.3 Run `npm audit` for details.
+#34 134.3 npm warn install-scripts 2 packages have install scripts not yet covered by allowScripts:
+#34 134.3 npm warn install-scripts   @scarf/scarf@1.4.0 (postinstall: node ./report.js)
+#34 134.3 npm warn install-scripts   protobufjs@7.6.6 (postinstall: node scripts/postinstall)
+#34 134.3 npm warn install-scripts
+#34 134.3 npm warn install-scripts Run `npm install-scripts ls` to review, or `npm install-scripts approve <pkg>` to allow.
+#34 DONE 134.4s
+
+#35 [catalog service 3/4] COPY --from=build /app/node_modules ./node_modules
+#35 DONE 3.2s
+
+#36 [catalog service 4/4] COPY --from=build /app/dist ./dist
+#36 DONE 0.3s
+
+#37 [catalog] exporting to image
+#37 exporting layers
+#37 exporting layers 7.2s done
+#37 exporting manifest sha256:ba2a7d34fe8bb901d0874ebd8fe9b3a901422ccba12a0b020ae5bb1f46fabe39 0.0s done
+#37 exporting config sha256:265f0e03db3e05978dfd95ba245e593dbf5056a34e8008ee9c5676aa9df4d90a 0.0s done
+#37 exporting attestation manifest sha256:bf6f8ee920b4c71e31b120c234696948b8585a2bba878d499454efa89ef967eb 0.0s done
+#37 exporting manifest list sha256:42932b69baddd7044753316068bae10f4e9cbb8ab4afcc753cef59c2504823c9 0.0s done
+#37 naming to docker.io/library/dant-catalog:latest
+#37 naming to docker.io/library/dant-catalog:latest done
+#37 unpacking to docker.io/library/dant-catalog:latest
+#37 unpacking to docker.io/library/dant-catalog:latest 4.4s done
+#37 DONE 11.8s
+
+#38 [catalog] resolving provenance for metadata file
+#38 DONE 0.0s
+
+#39 [customer-migrate internal] load build definition from Dockerfile
+#39 transferring dockerfile: 1.01kB done
+#39 DONE 0.0s
+
+#40 [customer-migrate internal] load metadata for docker.io/library/node:22-bookworm-slim
+#40 DONE 1.8s
+
+#41 [customer-migrate internal] load .dockerignore
+#41 transferring context: 125B done
+#41 DONE 0.0s
+
+#42 [customer-migrate base 1/2] FROM docker.io/library/node:22-bookworm-slim@sha256:c88745c2d38bc82ba20d2bdfdb18423b1d2b8968dbcfc6dbae140044ed14b31e
+#42 resolve docker.io/library/node:22-bookworm-slim@sha256:c88745c2d38bc82ba20d2bdfdb18423b1d2b8968dbcfc6dbae140044ed14b31e 0.0s done
+#42 DONE 0.1s
+
+#43 [customer-migrate internal] load build context
+#43 transferring context: 1.52MB 0.1s done
+#43 DONE 0.1s
+
+#44 [customer-migrate base 2/2] RUN corepack enable && corepack prepare pnpm@10.14.0 --activate
+#44 0.435 Preparing pnpm@10.14.0 for immediate activation...
+#44 DONE 2.7s
+
+#45 [customer-migrate deps 1/4] WORKDIR /app
+#45 DONE 0.0s
+
+#46 [customer-migrate deps 2/4] RUN apt-get update   && apt-get install -y --no-install-recommends python3 make g++   && rm -rf /var/lib/apt/lists/*
+#46 0.252 Get:1 http://deb.debian.org/debian bookworm InRelease [151 kB]
+#46 0.264 Get:2 http://deb.debian.org/debian bookworm-updates InRelease [55.4 kB]
+#46 0.264 Get:3 http://deb.debian.org/debian-security bookworm-security InRelease [34.8 kB]
+#46 0.344 Get:4 http://deb.debian.org/debian bookworm/main amd64 Packages [8790 kB]
+#46 0.428 Get:5 http://deb.debian.org/debian bookworm-updates/main amd64 Packages [6924 B]
+#46 0.518 Get:6 http://deb.debian.org/debian-security bookworm-security/main amd64 Packages [388 kB]
+#46 1.745 Fetched 9427 kB in 1s (6303 kB/s)
+#46 1.745 Reading package lists...
+#46 2.515 Reading package lists...
+#46 3.310 Building dependency tree...
+#46 3.525 Reading state information...
+#46 3.854 The following additional packages will be installed:
+#46 3.854   binutils binutils-common binutils-x86-64-linux-gnu cpp cpp-12 g++-12 gcc
+#46 3.855   gcc-12 libasan8 libatomic1 libbinutils libc-dev-bin libc6-dev libcc1-0
+#46 3.855   libcrypt-dev libctf-nobfd0 libctf0 libexpat1 libgcc-12-dev libgomp1
+#46 3.855   libgprofng0 libgssapi-krb5-2 libisl23 libitm1 libjansson4 libk5crypto3
+#46 3.856   libkeyutils1 libkrb5-3 libkrb5support0 liblsan0 libmpc3 libmpfr6
+#46 3.856   libncursesw6 libnsl-dev libnsl2 libpython3-stdlib libpython3.11-minimal
+#46 3.856   libpython3.11-stdlib libquadmath0 libreadline8 libsqlite3-0 libssl3
+#46 3.856   libstdc++-12-dev libtirpc-common libtirpc-dev libtirpc3 libtsan2 libubsan1
+#46 3.857   linux-libc-dev media-types python3-minimal python3.11 python3.11-minimal
+#46 3.858   readline-common rpcsvc-proto
+#46 3.861 Suggested packages:
+#46 3.861   binutils-doc cpp-doc gcc-12-locales cpp-12-doc g++-multilib g++-12-multilib
+#46 3.861   gcc-12-doc gcc-multilib manpages-dev autoconf automake libtool flex bison
+#46 3.861   gdb gcc-doc gcc-12-multilib glibc-doc krb5-doc krb5-user libstdc++-12-doc
+#46 3.861   make-doc python3-doc python3-tk python3-venv python3.11-venv python3.11-doc
+#46 3.861   binfmt-support readline-doc
+#46 3.861 Recommended packages:
+#46 3.861   manpages manpages-dev libc-devtools krb5-locales libgpm2 ca-certificates
+#46 4.186 The following NEW packages will be installed:
+#46 4.186   binutils binutils-common binutils-x86-64-linux-gnu cpp cpp-12 g++ g++-12 gcc
+#46 4.187   gcc-12 libasan8 libatomic1 libbinutils libc-dev-bin libc6-dev libcc1-0
+#46 4.187   libcrypt-dev libctf-nobfd0 libctf0 libexpat1 libgcc-12-dev libgomp1
+#46 4.187   libgprofng0 libgssapi-krb5-2 libisl23 libitm1 libjansson4 libk5crypto3
+#46 4.188   libkeyutils1 libkrb5-3 libkrb5support0 liblsan0 libmpc3 libmpfr6
+#46 4.188   libncursesw6 libnsl-dev libnsl2 libpython3-stdlib libpython3.11-minimal
+#46 4.188   libpython3.11-stdlib libquadmath0 libreadline8 libsqlite3-0 libssl3
+#46 4.188   libstdc++-12-dev libtirpc-common libtirpc-dev libtirpc3 libtsan2 libubsan1
+#46 4.189   linux-libc-dev make media-types python3 python3-minimal python3.11
+#46 4.189   python3.11-minimal readline-common rpcsvc-proto
+#46 4.224 0 upgraded, 58 newly installed, 0 to remove and 0 not upgraded.
+#46 4.224 Need to get 73.5 MB of archives.
+#46 4.224 After this operation, 294 MB of additional disk space will be used.
+#46 4.224 Get:1 http://deb.debian.org/debian-security bookworm-security/main amd64 libssl3 amd64 3.0.22-1~deb12u2 [2040 kB]
+#46 4.237 Get:2 http://deb.debian.org/debian-security bookworm-security/main amd64 libpython3.11-minimal amd64 3.11.2-6+deb12u9 [821 kB]
+#46 4.244 Get:3 http://deb.debian.org/debian-security bookworm-security/main amd64 libexpat1 amd64 2.5.0-1+deb12u6 [111 kB]
+#46 4.245 Get:4 http://deb.debian.org/debian-security bookworm-security/main amd64 python3.11-minimal amd64 3.11.2-6+deb12u9 [2055 kB]
+#46 4.253 Get:5 http://deb.debian.org/debian bookworm/main amd64 python3-minimal amd64 3.11.2-1+b1 [26.3 kB]
+#46 4.255 Get:6 http://deb.debian.org/debian bookworm/main amd64 media-types all 10.0.0 [26.1 kB]
+#46 4.257 Get:7 http://deb.debian.org/debian bookworm/main amd64 libncursesw6 amd64 6.4-4 [134 kB]
+#46 4.258 Get:8 http://deb.debian.org/debian bookworm/main amd64 libkrb5support0 amd64 1.20.1-2+deb12u5 [33.2 kB]
+#46 4.258 Get:9 http://deb.debian.org/debian bookworm/main amd64 libk5crypto3 amd64 1.20.1-2+deb12u5 [79.7 kB]
+#46 4.258 Get:10 http://deb.debian.org/debian bookworm/main amd64 libkeyutils1 amd64 1.6.3-2 [8808 B]
+#46 4.259 Get:11 http://deb.debian.org/debian bookworm/main amd64 libkrb5-3 amd64 1.20.1-2+deb12u5 [332 kB]
+#46 4.261 Get:12 http://deb.debian.org/debian bookworm/main amd64 libgssapi-krb5-2 amd64 1.20.1-2+deb12u5 [135 kB]
+#46 4.262 Get:13 http://deb.debian.org/debian bookworm/main amd64 libtirpc-common all 1.3.3+ds-1 [14.0 kB]
+#46 4.264 Get:14 http://deb.debian.org/debian bookworm/main amd64 libtirpc3 amd64 1.3.3+ds-1 [85.2 kB]
+#46 4.264 Get:15 http://deb.debian.org/debian bookworm/main amd64 libnsl2 amd64 1.3.0-2 [39.5 kB]
+#46 4.264 Get:16 http://deb.debian.org/debian bookworm/main amd64 readline-common all 8.2-1.3 [69.0 kB]
+#46 4.265 Get:17 http://deb.debian.org/debian bookworm/main amd64 libreadline8 amd64 8.2-1.3 [166 kB]
+#46 4.266 Get:18 http://deb.debian.org/debian bookworm/main amd64 libsqlite3-0 amd64 3.40.1-2+deb12u2 [839 kB]
+#46 4.272 Get:19 http://deb.debian.org/debian-security bookworm-security/main amd64 libpython3.11-stdlib amd64 3.11.2-6+deb12u9 [1798 kB]
+#46 4.280 Get:20 http://deb.debian.org/debian-security bookworm-security/main amd64 python3.11 amd64 3.11.2-6+deb12u9 [575 kB]
+#46 4.283 Get:21 http://deb.debian.org/debian bookworm/main amd64 libpython3-stdlib amd64 3.11.2-1+b1 [9312 B]
+#46 4.283 Get:22 http://deb.debian.org/debian bookworm/main amd64 python3 amd64 3.11.2-1+b1 [26.3 kB]
+#46 4.284 Get:23 http://deb.debian.org/debian bookworm/main amd64 binutils-common amd64 2.40-2 [2487 kB]
+#46 4.300 Get:24 http://deb.debian.org/debian bookworm/main amd64 libbinutils amd64 2.40-2 [572 kB]
+#46 4.305 Get:25 http://deb.debian.org/debian bookworm/main amd64 libctf-nobfd0 amd64 2.40-2 [153 kB]
+#46 4.306 Get:26 http://deb.debian.org/debian bookworm/main amd64 libctf0 amd64 2.40-2 [89.8 kB]
+#46 4.307 Get:27 http://deb.debian.org/debian bookworm/main amd64 libgprofng0 amd64 2.40-2 [812 kB]
+#46 4.313 Get:28 http://deb.debian.org/debian bookworm/main amd64 libjansson4 amd64 2.14-2 [40.8 kB]
+#46 4.313 Get:29 http://deb.debian.org/debian bookworm/main amd64 binutils-x86-64-linux-gnu amd64 2.40-2 [2246 kB]
+#46 4.328 Get:30 http://deb.debian.org/debian bookworm/main amd64 binutils amd64 2.40-2 [65.0 kB]
+#46 4.329 Get:31 http://deb.debian.org/debian bookworm/main amd64 libisl23 amd64 0.25-1.1 [683 kB]
+#46 4.334 Get:32 http://deb.debian.org/debian bookworm/main amd64 libmpfr6 amd64 4.2.0-1 [701 kB]
+#46 4.339 Get:33 http://deb.debian.org/debian bookworm/main amd64 libmpc3 amd64 1.3.1-1 [51.5 kB]
+#46 4.339 Get:34 http://deb.debian.org/debian bookworm/main amd64 cpp-12 amd64 12.2.0-14+deb12u1 [9768 kB]
+#46 4.402 Get:35 http://deb.debian.org/debian bookworm/main amd64 cpp amd64 4:12.2.0-3 [6836 B]
+#46 4.402 Get:36 http://deb.debian.org/debian bookworm/main amd64 libcc1-0 amd64 12.2.0-14+deb12u1 [41.7 kB]
+#46 4.404 Get:37 http://deb.debian.org/debian bookworm/main amd64 libgomp1 amd64 12.2.0-14+deb12u1 [116 kB]
+#46 4.404 Get:38 http://deb.debian.org/debian bookworm/main amd64 libitm1 amd64 12.2.0-14+deb12u1 [26.1 kB]
+#46 4.405 Get:39 http://deb.debian.org/debian bookworm/main amd64 libatomic1 amd64 12.2.0-14+deb12u1 [9376 B]
+#46 4.405 Get:40 http://deb.debian.org/debian bookworm/main amd64 libasan8 amd64 12.2.0-14+deb12u1 [2193 kB]
+#46 4.420 Get:41 http://deb.debian.org/debian bookworm/main amd64 liblsan0 amd64 12.2.0-14+deb12u1 [969 kB]
+#46 4.427 Get:42 http://deb.debian.org/debian bookworm/main amd64 libtsan2 amd64 12.2.0-14+deb12u1 [2197 kB]
+#46 4.447 Get:43 http://deb.debian.org/debian bookworm/main amd64 libubsan1 amd64 12.2.0-14+deb12u1 [883 kB]
+#46 4.454 Get:44 http://deb.debian.org/debian bookworm/main amd64 libquadmath0 amd64 12.2.0-14+deb12u1 [145 kB]
+#46 4.455 Get:45 http://deb.debian.org/debian bookworm/main amd64 libgcc-12-dev amd64 12.2.0-14+deb12u1 [2437 kB]
+#46 4.472 Get:46 http://deb.debian.org/debian bookworm/main amd64 gcc-12 amd64 12.2.0-14+deb12u1 [19.3 MB]
+#46 4.606 Get:47 http://deb.debian.org/debian bookworm/main amd64 gcc amd64 4:12.2.0-3 [5216 B]
+#46 4.608 Get:48 http://deb.debian.org/debian-security bookworm-security/main amd64 libc-dev-bin amd64 2.36-9+deb12u15 [48.4 kB]
+#46 4.608 Get:49 http://deb.debian.org/debian-security bookworm-security/main amd64 linux-libc-dev amd64 6.1.195-1 [2563 kB]
+#46 4.622 Get:50 http://deb.debian.org/debian bookworm/main amd64 libcrypt-dev amd64 1:4.4.33-2 [118 kB]
+#46 4.623 Get:51 http://deb.debian.org/debian bookworm/main amd64 libtirpc-dev amd64 1.3.3+ds-1 [191 kB]
+#46 4.625 Get:52 http://deb.debian.org/debian bookworm/main amd64 libnsl-dev amd64 1.3.0-2 [66.4 kB]
+#46 4.625 Get:53 http://deb.debian.org/debian bookworm/main amd64 rpcsvc-proto amd64 1.4.3-1 [63.3 kB]
+#46 4.626 Get:54 http://deb.debian.org/debian-security bookworm-security/main amd64 libc6-dev amd64 2.36-9+deb12u15 [1904 kB]
+#46 4.635 Get:55 http://deb.debian.org/debian bookworm/main amd64 libstdc++-12-dev amd64 12.2.0-14+deb12u1 [2047 kB]
+#46 4.649 Get:56 http://deb.debian.org/debian bookworm/main amd64 g++-12 amd64 12.2.0-14+deb12u1 [10.7 MB]
+#46 4.720 Get:57 http://deb.debian.org/debian bookworm/main amd64 g++ amd64 4:12.2.0-3 [1356 B]
+#46 4.721 Get:58 http://deb.debian.org/debian bookworm/main amd64 make amd64 4.3-4.1 [396 kB]
+#46 4.958 debconf: delaying package configuration, since apt-utils is not installed
+#46 5.010 Fetched 73.5 MB in 1s (142 MB/s)
+#46 5.054 Selecting previously unselected package libssl3:amd64.
+#46 5.054 (Reading database ... (Reading database ... 5%(Reading database ... 10%(Reading database ... 15%(Reading database ... 20%(Reading database ... 25%(Reading database ... 30%(Reading database ... 35%(Reading database ... 40%(Reading database ... 45%(Reading database ... 50%(Reading database ... 55%(Reading database ... 60%(Reading database ... 65%(Reading database ... 70%(Reading database ... 75%(Reading database ... 80%(Reading database ... 85%(Reading database ... 90%(Reading database ... 95%(Reading database ... 100%(Reading database ... 6096 files and directories currently installed.)
+#46 5.063 Preparing to unpack .../libssl3_3.0.22-1~deb12u2_amd64.deb ...
+#46 5.076 Unpacking libssl3:amd64 (3.0.22-1~deb12u2) ...
+#46 5.283 Selecting previously unselected package libpython3.11-minimal:amd64.
+#46 5.284 Preparing to unpack .../libpython3.11-minimal_3.11.2-6+deb12u9_amd64.deb ...
+#46 5.290 Unpacking libpython3.11-minimal:amd64 (3.11.2-6+deb12u9) ...
+#46 5.420 Selecting previously unselected package libexpat1:amd64.
+#46 5.422 Preparing to unpack .../libexpat1_2.5.0-1+deb12u6_amd64.deb ...
+#46 5.428 Unpacking libexpat1:amd64 (2.5.0-1+deb12u6) ...
+#46 5.488 Selecting previously unselected package python3.11-minimal.
+#46 5.490 Preparing to unpack .../python3.11-minimal_3.11.2-6+deb12u9_amd64.deb ...
+#46 5.500 Unpacking python3.11-minimal (3.11.2-6+deb12u9) ...
+#46 5.749 Setting up libssl3:amd64 (3.0.22-1~deb12u2) ...
+#46 5.768 Setting up libpython3.11-minimal:amd64 (3.11.2-6+deb12u9) ...
+#46 5.792 Setting up libexpat1:amd64 (2.5.0-1+deb12u6) ...
+#46 5.809 Setting up python3.11-minimal (3.11.2-6+deb12u9) ...
+#46 6.695 Selecting previously unselected package python3-minimal.
+#46 6.695 (Reading database ... (Reading database ... 5%(Reading database ... 10%(Reading database ... 15%(Reading database ... 20%(Reading database ... 25%(Reading database ... 30%(Reading database ... 35%(Reading database ... 40%(Reading database ... 45%(Reading database ... 50%(Reading database ... 55%(Reading database ... 60%(Reading database ... 65%(Reading database ... 70%(Reading database ... 75%(Reading database ... 80%(Reading database ... 85%(Reading database ... 90%(Reading database ... 95%(Reading database ... 100%(Reading database ... 6424 files and directories currently installed.)
+#46 6.703 Preparing to unpack .../00-python3-minimal_3.11.2-1+b1_amd64.deb ...
+#46 6.709 Unpacking python3-minimal (3.11.2-1+b1) ...
+#46 6.754 Selecting previously unselected package media-types.
+#46 6.756 Preparing to unpack .../01-media-types_10.0.0_all.deb ...
+#46 6.762 Unpacking media-types (10.0.0) ...
+#46 6.813 Selecting previously unselected package libncursesw6:amd64.
+#46 6.814 Preparing to unpack .../02-libncursesw6_6.4-4_amd64.deb ...
+#46 6.820 Unpacking libncursesw6:amd64 (6.4-4) ...
+#46 6.881 Selecting previously unselected package libkrb5support0:amd64.
+#46 6.883 Preparing to unpack .../03-libkrb5support0_1.20.1-2+deb12u5_amd64.deb ...
+#46 6.889 Unpacking libkrb5support0:amd64 (1.20.1-2+deb12u5) ...
+#46 6.939 Selecting previously unselected package libk5crypto3:amd64.
+#46 6.940 Preparing to unpack .../04-libk5crypto3_1.20.1-2+deb12u5_amd64.deb ...
+#46 6.946 Unpacking libk5crypto3:amd64 (1.20.1-2+deb12u5) ...
+#46 7.001 Selecting previously unselected package libkeyutils1:amd64.
+#46 7.003 Preparing to unpack .../05-libkeyutils1_1.6.3-2_amd64.deb ...
+#46 7.009 Unpacking libkeyutils1:amd64 (1.6.3-2) ...
+#46 7.060 Selecting previously unselected package libkrb5-3:amd64.
+#46 7.060 Preparing to unpack .../06-libkrb5-3_1.20.1-2+deb12u5_amd64.deb ...
+#46 7.066 Unpacking libkrb5-3:amd64 (1.20.1-2+deb12u5) ...
+#46 7.155 Selecting previously unselected package libgssapi-krb5-2:amd64.
+#46 7.157 Preparing to unpack .../07-libgssapi-krb5-2_1.20.1-2+deb12u5_amd64.deb ...
+#46 7.163 Unpacking libgssapi-krb5-2:amd64 (1.20.1-2+deb12u5) ...
+#46 7.222 Selecting previously unselected package libtirpc-common.
+#46 7.223 Preparing to unpack .../08-libtirpc-common_1.3.3+ds-1_all.deb ...
+#46 7.229 Unpacking libtirpc-common (1.3.3+ds-1) ...
+#46 7.279 Selecting previously unselected package libtirpc3:amd64.
+#46 7.281 Preparing to unpack .../09-libtirpc3_1.3.3+ds-1_amd64.deb ...
+#46 7.288 Unpacking libtirpc3:amd64 (1.3.3+ds-1) ...
+#46 7.345 Selecting previously unselected package libnsl2:amd64.
+#46 7.347 Preparing to unpack .../10-libnsl2_1.3.0-2_amd64.deb ...
+#46 7.353 Unpacking libnsl2:amd64 (1.3.0-2) ...
+#46 7.404 Selecting previously unselected package readline-common.
+#46 7.406 Preparing to unpack .../11-readline-common_8.2-1.3_all.deb ...
+#46 7.412 Unpacking readline-common (8.2-1.3) ...
+#46 7.471 Selecting previously unselected package libreadline8:amd64.
+#46 7.473 Preparing to unpack .../12-libreadline8_8.2-1.3_amd64.deb ...
+#46 7.478 Unpacking libreadline8:amd64 (8.2-1.3) ...
+#46 7.545 Selecting previously unselected package libsqlite3-0:amd64.
+#46 7.547 Preparing to unpack .../13-libsqlite3-0_3.40.1-2+deb12u2_amd64.deb ...
+#46 7.552 Unpacking libsqlite3-0:amd64 (3.40.1-2+deb12u2) ...
+#46 7.675 Selecting previously unselected package libpython3.11-stdlib:amd64.
+#46 7.678 Preparing to unpack .../14-libpython3.11-stdlib_3.11.2-6+deb12u9_amd64.deb ...
+#46 7.684 Unpacking libpython3.11-stdlib:amd64 (3.11.2-6+deb12u9) ...
+#46 7.953 Selecting previously unselected package python3.11.
+#46 7.956 Preparing to unpack .../15-python3.11_3.11.2-6+deb12u9_amd64.deb ...
+#46 7.961 Unpacking python3.11 (3.11.2-6+deb12u9) ...
+#46 8.024 Selecting previously unselected package libpython3-stdlib:amd64.
+#46 8.026 Preparing to unpack .../16-libpython3-stdlib_3.11.2-1+b1_amd64.deb ...
+#46 8.033 Unpacking libpython3-stdlib:amd64 (3.11.2-1+b1) ...
+#46 8.085 Setting up python3-minimal (3.11.2-1+b1) ...
+#46 8.303 Selecting previously unselected package python3.
+#46 8.303 (Reading database ... (Reading database ... 5%(Reading database ... 10%(Reading database ... 15%(Reading database ... 20%(Reading database ... 25%(Reading database ... 30%(Reading database ... 35%(Reading database ... 40%(Reading database ... 45%(Reading database ... 50%(Reading database ... 55%(Reading database ... 60%(Reading database ... 65%(Reading database ... 70%(Reading database ... 75%(Reading database ... 80%(Reading database ... 85%(Reading database ... 90%(Reading database ... 95%(Reading database ... 100%(Reading database ... 6932 files and directories currently installed.)
+#46 8.311 Preparing to unpack .../00-python3_3.11.2-1+b1_amd64.deb ...
+#46 8.321 Unpacking python3 (3.11.2-1+b1) ...
+#46 8.367 Selecting previously unselected package binutils-common:amd64.
+#46 8.369 Preparing to unpack .../01-binutils-common_2.40-2_amd64.deb ...
+#46 8.375 Unpacking binutils-common:amd64 (2.40-2) ...
+#46 8.647 Selecting previously unselected package libbinutils:amd64.
+#46 8.648 Preparing to unpack .../02-libbinutils_2.40-2_amd64.deb ...
+#46 8.655 Unpacking libbinutils:amd64 (2.40-2) ...
+#46 8.758 Selecting previously unselected package libctf-nobfd0:amd64.
+#46 8.760 Preparing to unpack .../03-libctf-nobfd0_2.40-2_amd64.deb ...
+#46 8.766 Unpacking libctf-nobfd0:amd64 (2.40-2) ...
+#46 8.827 Selecting previously unselected package libctf0:amd64.
+#46 8.828 Preparing to unpack .../04-libctf0_2.40-2_amd64.deb ...
+#46 8.834 Unpacking libctf0:amd64 (2.40-2) ...
+#46 8.889 Selecting previously unselected package libgprofng0:amd64.
+#46 8.891 Preparing to unpack .../05-libgprofng0_2.40-2_amd64.deb ...
+#46 8.897 Unpacking libgprofng0:amd64 (2.40-2) ...
+#46 9.022 Selecting previously unselected package libjansson4:amd64.
+#46 9.024 Preparing to unpack .../06-libjansson4_2.14-2_amd64.deb ...
+#46 9.030 Unpacking libjansson4:amd64 (2.14-2) ...
+#46 9.074 Selecting previously unselected package binutils-x86-64-linux-gnu.
+#46 9.076 Preparing to unpack .../07-binutils-x86-64-linux-gnu_2.40-2_amd64.deb ...
+#46 9.081 Unpacking binutils-x86-64-linux-gnu (2.40-2) ...
+#46 9.353 Selecting previously unselected package binutils.
+#46 9.355 Preparing to unpack .../08-binutils_2.40-2_amd64.deb ...
+#46 9.361 Unpacking binutils (2.40-2) ...
+#46 9.421 Selecting previously unselected package libisl23:amd64.
+#46 9.422 Preparing to unpack .../09-libisl23_0.25-1.1_amd64.deb ...
+#46 9.428 Unpacking libisl23:amd64 (0.25-1.1) ...
+#46 9.541 Selecting previously unselected package libmpfr6:amd64.
+#46 9.543 Preparing to unpack .../10-libmpfr6_4.2.0-1_amd64.deb ...
+#46 9.549 Unpacking libmpfr6:amd64 (4.2.0-1) ...
+#46 9.637 Selecting previously unselected package libmpc3:amd64.
+#46 9.638 Preparing to unpack .../11-libmpc3_1.3.1-1_amd64.deb ...
+#46 9.644 Unpacking libmpc3:amd64 (1.3.1-1) ...
+#46 9.691 Selecting previously unselected package cpp-12.
+#46 9.691 Preparing to unpack .../12-cpp-12_12.2.0-14+deb12u1_amd64.deb ...
+#46 9.696 Unpacking cpp-12 (12.2.0-14+deb12u1) ...
+#46 10.55 Selecting previously unselected package cpp.
+#46 10.55 Preparing to unpack .../13-cpp_4%3a12.2.0-3_amd64.deb ...
+#46 10.55 Unpacking cpp (4:12.2.0-3) ...
+#46 10.60 Selecting previously unselected package libcc1-0:amd64.
+#46 10.61 Preparing to unpack .../14-libcc1-0_12.2.0-14+deb12u1_amd64.deb ...
+#46 10.61 Unpacking libcc1-0:amd64 (12.2.0-14+deb12u1) ...
+#46 10.66 Selecting previously unselected package libgomp1:amd64.
+#46 10.66 Preparing to unpack .../15-libgomp1_12.2.0-14+deb12u1_amd64.deb ...
+#46 10.67 Unpacking libgomp1:amd64 (12.2.0-14+deb12u1) ...
+#46 10.73 Selecting previously unselected package libitm1:amd64.
+#46 10.73 Preparing to unpack .../16-libitm1_12.2.0-14+deb12u1_amd64.deb ...
+#46 10.73 Unpacking libitm1:amd64 (12.2.0-14+deb12u1) ...
+#46 10.78 Selecting previously unselected package libatomic1:amd64.
+#46 10.79 Preparing to unpack .../17-libatomic1_12.2.0-14+deb12u1_amd64.deb ...
+#46 10.79 Unpacking libatomic1:amd64 (12.2.0-14+deb12u1) ...
+#46 10.84 Selecting previously unselected package libasan8:amd64.
+#46 10.84 Preparing to unpack .../18-libasan8_12.2.0-14+deb12u1_amd64.deb ...
+#46 10.84 Unpacking libasan8:amd64 (12.2.0-14+deb12u1) ...
+#46 11.10 Selecting previously unselected package liblsan0:amd64.
+#46 11.10 Preparing to unpack .../19-liblsan0_12.2.0-14+deb12u1_amd64.deb ...
+#46 11.11 Unpacking liblsan0:amd64 (12.2.0-14+deb12u1) ...
+#46 11.26 Selecting previously unselected package libtsan2:amd64.
+#46 11.26 Preparing to unpack .../20-libtsan2_12.2.0-14+deb12u1_amd64.deb ...
+#46 11.26 Unpacking libtsan2:amd64 (12.2.0-14+deb12u1) ...
+#46 11.52 Selecting previously unselected package libubsan1:amd64.
+#46 11.53 Preparing to unpack .../21-libubsan1_12.2.0-14+deb12u1_amd64.deb ...
+#46 11.53 Unpacking libubsan1:amd64 (12.2.0-14+deb12u1) ...
+#46 11.70 Selecting previously unselected package libquadmath0:amd64.
+#46 11.70 Preparing to unpack .../22-libquadmath0_12.2.0-14+deb12u1_amd64.deb ...
+#46 11.71 Unpacking libquadmath0:amd64 (12.2.0-14+deb12u1) ...
+#46 11.77 Selecting previously unselected package libgcc-12-dev:amd64.
+#46 11.77 Preparing to unpack .../23-libgcc-12-dev_12.2.0-14+deb12u1_amd64.deb ...
+#46 11.78 Unpacking libgcc-12-dev:amd64 (12.2.0-14+deb12u1) ...
+#46 12.07 Selecting previously unselected package gcc-12.
+#46 12.07 Preparing to unpack .../24-gcc-12_12.2.0-14+deb12u1_amd64.deb ...
+#46 12.08 Unpacking gcc-12 (12.2.0-14+deb12u1) ...
+#46 13.25 Selecting previously unselected package gcc.
+#46 13.25 Preparing to unpack .../25-gcc_4%3a12.2.0-3_amd64.deb ...
+#46 13.26 Unpacking gcc (4:12.2.0-3) ...
+#46 13.31 Selecting previously unselected package libc-dev-bin.
+#46 13.31 Preparing to unpack .../26-libc-dev-bin_2.36-9+deb12u15_amd64.deb ...
+#46 13.31 Unpacking libc-dev-bin (2.36-9+deb12u15) ...
+#46 13.36 Selecting previously unselected package linux-libc-dev:amd64.
+#46 13.36 Preparing to unpack .../27-linux-libc-dev_6.1.195-1_amd64.deb ...
+#46 13.37 Unpacking linux-libc-dev:amd64 (6.1.195-1) ...
+#46 13.62 Selecting previously unselected package libcrypt-dev:amd64.
+#46 13.62 Preparing to unpack .../28-libcrypt-dev_1%3a4.4.33-2_amd64.deb ...
+#46 13.64 Unpacking libcrypt-dev:amd64 (1:4.4.33-2) ...
+#46 13.69 Selecting previously unselected package libtirpc-dev:amd64.
+#46 13.69 Preparing to unpack .../29-libtirpc-dev_1.3.3+ds-1_amd64.deb ...
+#46 13.69 Unpacking libtirpc-dev:amd64 (1.3.3+ds-1) ...
+#46 13.75 Selecting previously unselected package libnsl-dev:amd64.
+#46 13.75 Preparing to unpack .../30-libnsl-dev_1.3.0-2_amd64.deb ...
+#46 13.76 Unpacking libnsl-dev:amd64 (1.3.0-2) ...
+#46 13.80 Selecting previously unselected package rpcsvc-proto.
+#46 13.81 Preparing to unpack .../31-rpcsvc-proto_1.4.3-1_amd64.deb ...
+#46 13.81 Unpacking rpcsvc-proto (1.4.3-1) ...
+#46 13.86 Selecting previously unselected package libc6-dev:amd64.
+#46 13.86 Preparing to unpack .../32-libc6-dev_2.36-9+deb12u15_amd64.deb ...
+#46 13.87 Unpacking libc6-dev:amd64 (2.36-9+deb12u15) ...
+#46 14.09 Selecting previously unselected package libstdc++-12-dev:amd64.
+#46 14.09 Preparing to unpack .../33-libstdc++-12-dev_12.2.0-14+deb12u1_amd64.deb ...
+#46 14.10 Unpacking libstdc++-12-dev:amd64 (12.2.0-14+deb12u1) ...
+#46 14.42 Selecting previously unselected package g++-12.
+#46 14.42 Preparing to unpack .../34-g++-12_12.2.0-14+deb12u1_amd64.deb ...
+#46 14.43 Unpacking g++-12 (12.2.0-14+deb12u1) ...
+#46 15.28 Selecting previously unselected package g++.
+#46 15.28 Preparing to unpack .../35-g++_4%3a12.2.0-3_amd64.deb ...
+#46 15.29 Unpacking g++ (4:12.2.0-3) ...
+#46 15.32 Selecting previously unselected package make.
+#46 15.32 Preparing to unpack .../36-make_4.3-4.1_amd64.deb ...
+#46 15.33 Unpacking make (4.3-4.1) ...
+#46 15.42 Setting up media-types (10.0.0) ...
+#46 15.44 Setting up libkeyutils1:amd64 (1.6.3-2) ...
+#46 15.46 Setting up libtirpc-common (1.3.3+ds-1) ...
+#46 15.48 Setting up libsqlite3-0:amd64 (3.40.1-2+deb12u2) ...
+#46 15.50 Setting up binutils-common:amd64 (2.40-2) ...
+#46 15.52 Setting up linux-libc-dev:amd64 (6.1.195-1) ...
+#46 15.54 Setting up libctf-nobfd0:amd64 (2.40-2) ...
+#46 15.56 Setting up libgomp1:amd64 (12.2.0-14+deb12u1) ...
+#46 15.57 Setting up libjansson4:amd64 (2.14-2) ...
+#46 15.59 Setting up libkrb5support0:amd64 (1.20.1-2+deb12u5) ...
+#46 15.61 Setting up rpcsvc-proto (1.4.3-1) ...
+#46 15.62 Setting up make (4.3-4.1) ...
+#46 15.64 Setting up libmpfr6:amd64 (4.2.0-1) ...
+#46 15.66 Setting up libquadmath0:amd64 (12.2.0-14+deb12u1) ...
+#46 15.67 Setting up libmpc3:amd64 (1.3.1-1) ...
+#46 15.69 Setting up libatomic1:amd64 (12.2.0-14+deb12u1) ...
+#46 15.71 Setting up libncursesw6:amd64 (6.4-4) ...
+#46 15.73 Setting up libk5crypto3:amd64 (1.20.1-2+deb12u5) ...
+#46 15.75 Setting up libubsan1:amd64 (12.2.0-14+deb12u1) ...
+#46 15.76 Setting up libcrypt-dev:amd64 (1:4.4.33-2) ...
+#46 15.79 Setting up libasan8:amd64 (12.2.0-14+deb12u1) ...
+#46 15.81 Setting up libkrb5-3:amd64 (1.20.1-2+deb12u5) ...
+#46 15.82 Setting up libtsan2:amd64 (12.2.0-14+deb12u1) ...
+#46 15.84 Setting up libbinutils:amd64 (2.40-2) ...
+#46 15.86 Setting up libisl23:amd64 (0.25-1.1) ...
+#46 15.88 Setting up libc-dev-bin (2.36-9+deb12u15) ...
+#46 15.89 Setting up readline-common (8.2-1.3) ...
+#46 15.92 Setting up libcc1-0:amd64 (12.2.0-14+deb12u1) ...
+#46 15.93 Setting up liblsan0:amd64 (12.2.0-14+deb12u1) ...
+#46 15.95 Setting up libitm1:amd64 (12.2.0-14+deb12u1) ...
+#46 15.97 Setting up libctf0:amd64 (2.40-2) ...
+#46 15.98 Setting up cpp-12 (12.2.0-14+deb12u1) ...
+#46 16.00 Setting up libreadline8:amd64 (8.2-1.3) ...
+#46 16.02 Setting up libgprofng0:amd64 (2.40-2) ...
+#46 16.04 Setting up libgcc-12-dev:amd64 (12.2.0-14+deb12u1) ...
+#46 16.05 Setting up libgssapi-krb5-2:amd64 (1.20.1-2+deb12u5) ...
+#46 16.07 Setting up cpp (4:12.2.0-3) ...
+#46 16.10 Setting up binutils-x86-64-linux-gnu (2.40-2) ...
+#46 16.12 Setting up libtirpc3:amd64 (1.3.3+ds-1) ...
+#46 16.13 Setting up binutils (2.40-2) ...
+#46 16.15 Setting up libtirpc-dev:amd64 (1.3.3+ds-1) ...
+#46 16.17 Setting up gcc-12 (12.2.0-14+deb12u1) ...
+#46 16.18 Setting up libnsl2:amd64 (1.3.0-2) ...
+#46 16.20 Setting up libpython3.11-stdlib:amd64 (3.11.2-6+deb12u9) ...
+#46 16.22 Setting up gcc (4:12.2.0-3) ...
+#46 16.25 Setting up libnsl-dev:amd64 (1.3.0-2) ...
+#46 16.27 Setting up libc6-dev:amd64 (2.36-9+deb12u15) ...
+#46 16.29 Setting up libpython3-stdlib:amd64 (3.11.2-1+b1) ...
+#46 16.30 Setting up python3.11 (3.11.2-6+deb12u9) ...
+#46 17.20 Setting up libstdc++-12-dev:amd64 (12.2.0-14+deb12u1) ...
+#46 17.21 Setting up python3 (3.11.2-1+b1) ...
+#46 17.23 running python rtupdate hooks for python3.11...
+#46 17.23 running python post-rtupdate hooks for python3.11...
+#46 17.34 Setting up g++-12 (12.2.0-14+deb12u1) ...
+#46 17.35 Setting up g++ (4:12.2.0-3) ...
+#46 17.37 update-alternatives: using /usr/bin/g++ to provide /usr/bin/c++ (c++) in auto mode
+#46 17.38 Processing triggers for libc-bin (2.36-9+deb12u15) ...
+#46 DONE 18.7s
+
+#47 [customer-migrate deps 3/4] COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
+#47 DONE 0.1s
+
+#48 [customer-migrate deps 4/4] RUN pnpm install --frozen-lockfile
+#48 1.079 Lockfile is up to date, resolution step is skipped
+#48 1.190 Progress: resolved 1, reused 0, downloaded 0, added 0
+#48 1.365 Packages: +1097
+#48 1.365 ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+#48 1.701 
+#48 1.701    ╭───────────────────────────────────────────────╮
+#48 1.701    │                                               │
+#48 1.701    │     Update available! 10.14.0 → 12.30.1.      │
+#48 1.701    │     Changelog: https://pnpm.io/v/12.30.1      │
+#48 1.701    │   To update, run: corepack use pnpm@12.30.1   │
+#48 1.701    │                                               │
+#48 1.701    ╰───────────────────────────────────────────────╯
+#48 1.701 
+#48 2.192 Progress: resolved 1097, reused 0, downloaded 13, added 4
+#48 3.196 Progress: resolved 1097, reused 0, downloaded 57, added 21
+#48 4.199 Progress: resolved 1097, reused 0, downloaded 122, added 49
+#48 5.199 Progress: resolved 1097, reused 0, downloaded 213, added 84
+#48 6.201 Progress: resolved 1097, reused 0, downloaded 345, added 136
+#48 7.201 Progress: resolved 1097, reused 0, downloaded 424, added 291
+#48 8.204 Progress: resolved 1097, reused 0, downloaded 498, added 354
+#48 9.206 Progress: resolved 1097, reused 0, downloaded 592, added 390
+#48 10.21 Progress: resolved 1097, reused 0, downloaded 661, added 417
+#48 11.21 Progress: resolved 1097, reused 0, downloaded 685, added 425
+#48 12.21 Progress: resolved 1097, reused 0, downloaded 763, added 485
+#48 13.23 Progress: resolved 1097, reused 0, downloaded 807, added 534
+#48 14.23 Progress: resolved 1097, reused 0, downloaded 848, added 575
+#48 15.23 Progress: resolved 1097, reused 0, downloaded 877, added 584
+#48 16.23 Progress: resolved 1097, reused 0, downloaded 962, added 615
+#48 17.23 Progress: resolved 1097, reused 0, downloaded 1034, added 677
+#48 18.23 Progress: resolved 1097, reused 0, downloaded 1096, added 857
+#48 19.23 Progress: resolved 1097, reused 0, downloaded 1097, added 1096
+#48 19.24 Progress: resolved 1097, reused 0, downloaded 1097, added 1097, done
+#48 20.17 
+#48 20.17 dependencies:
+#48 20.17 + @agent-native/agentkit 0.226.0
+#48 20.17 + @agent-native/core 0.226.0
+#48 20.17 + @agent-native/otel 0.1.35
+#48 20.17 + @agent-native/toolkit 0.226.0
+#48 20.17 + @ai-sdk/anthropic 3.0.114
+#48 20.17 + @ai-sdk/cohere 3.0.59
+#48 20.17 + @ai-sdk/google 3.0.118
+#48 20.17 + @ai-sdk/groq 3.0.63
+#48 20.17 + @ai-sdk/mistral 3.0.62
+#48 20.17 + @ai-sdk/openai 3.0.104
+#48 20.17 + @electric-sql/pglite 0.5.8
+#48 20.17 + @fontsource-variable/inter 5.3.0
+#48 20.17 + @neondatabase/serverless 1.1.0
+#48 20.17 + @openrouter/ai-sdk-provider 2.10.0
+#48 20.17 + @react-router/dev 8.1.0
+#48 20.17 + @react-router/fs-routes 8.1.0
+#48 20.17 + @tabler/icons-react 3.44.0
+#48 20.17 + @tanstack/react-query 5.101.2
+#48 20.17 + ai 6.0.258
+#48 20.17 + ai-sdk-ollama 3.8.8
+#48 20.17 + dotenv 17.4.2
+#48 20.17 + drizzle-orm 0.45.2
+#48 20.17 + h3 2.0.2
+#48 20.17 + isbot 5.2.0
+#48 20.17 + node-pty 1.1.0
+#48 20.17 + postgres 3.4.9
+#48 20.17 + react 19.2.7
+#48 20.17 + react-dom 19.2.7
+#48 20.17 + react-router 8.1.0
+#48 20.17 + socket.io-client 4.8.4
+#48 20.17 + use-sync-external-store 1.6.0
+#48 20.17 + vite 8.1.0
+#48 20.17 + zod 4.6.5
+#48 20.17 + zustand 5.0.15
+#48 20.17 
+#48 20.17 devDependencies:
+#48 20.17 + @radix-ui/react-accordion 1.2.16
+#48 20.17 + @radix-ui/react-alert-dialog 1.1.19
+#48 20.17 + @radix-ui/react-aspect-ratio 1.1.11
+#48 20.17 + @radix-ui/react-avatar 1.2.2
+#48 20.17 + @radix-ui/react-checkbox 1.3.7
+#48 20.17 + @radix-ui/react-collapsible 1.1.16
+#48 20.17 + @radix-ui/react-context-menu 2.3.3
+#48 20.17 + @radix-ui/react-dialog 1.1.19
+#48 20.17 + @radix-ui/react-dropdown-menu 2.1.20
+#48 20.17 + @radix-ui/react-hover-card 1.1.19
+#48 20.17 + @radix-ui/react-label 2.1.11
+#48 20.17 + @radix-ui/react-menubar 1.1.20
+#48 20.17 + @radix-ui/react-navigation-menu 1.2.18
+#48 20.17 + @radix-ui/react-popover 1.1.19
+#48 20.17 + @radix-ui/react-progress 1.1.12
+#48 20.17 + @radix-ui/react-radio-group 1.4.3
+#48 20.17 + @radix-ui/react-scroll-area 1.2.14
+#48 20.17 + @radix-ui/react-select 2.3.3
+#48 20.17 + @radix-ui/react-separator 1.1.11
+#48 20.17 + @radix-ui/react-slider 1.4.3
+#48 20.17 + @radix-ui/react-slot 1.3.0
+#48 20.17 + @radix-ui/react-switch 1.3.3
+#48 20.17 + @radix-ui/react-tabs 1.1.17
+#48 20.17 + @radix-ui/react-toast 1.2.19
+#48 20.17 + @radix-ui/react-toggle 1.1.14
+#48 20.17 + @radix-ui/react-toggle-group 1.1.15
+#48 20.17 + @radix-ui/react-tooltip 1.2.12
+#48 20.17 + @tailwindcss/typography 0.5.20
+#48 20.17 + @tailwindcss/vite 4.3.2
+#48 20.17 + @types/node 24.13.3
+#48 20.17 + @types/react 19.2.17
+#48 20.17 + @types/react-dom 19.2.3
+#48 20.17 + @xterm/addon-fit 0.11.0
+#48 20.17 + @xterm/addon-web-links 0.12.0
+#48 20.17 + @xterm/xterm 6.0.0
+#48 20.17 + class-variance-authority 0.7.1
+#48 20.17 + clsx 2.1.1
+#48 20.17 + cmdk 1.1.1
+#48 20.17 + drizzle-kit 0.31.9
+#48 20.17 + embla-carousel-react 8.6.0
+#48 20.17 + happy-dom 20.12.0
+#48 20.17 + input-otp 1.4.2
+#48 20.17 + next-themes 0.4.6
+#48 20.17 + oxfmt 0.56.0
+#48 20.17 + react-day-picker 9.14.0
+#48 20.17 + react-hook-form 7.81.0
+#48 20.17 + react-resizable-panels 4.12.1
+#48 20.17 + sonner 2.0.7
+#48 20.17 + tailwind-merge 3.6.0
+#48 20.17 + tailwindcss 4.3.2
+#48 20.17 + tsx 4.23.0
+#48 20.17 + typescript-7 <- typescript 7.0.2
+#48 20.17 + vaul 1.1.2
+#48 20.17 + vitest 4.1.10
+#48 20.17 
+#48 20.17 ╭ Warning ─────────────────────────────────────────────────────────────────────╮
+#48 20.17 │                                                                              │
+#48 20.17 │   Ignored build scripts: @sentry/cli, @vgpu/adapter-node, better-sqlite3,    │
+#48 20.17 │   esbuild, node-pty, tesseract.js, webgpu.                                   │
+#48 20.17 │   Run "pnpm approve-builds" to pick which dependencies should be allowed     │
+#48 20.17 │   to run scripts.                                                            │
+#48 20.17 │                                                                              │
+#48 20.17 ╰──────────────────────────────────────────────────────────────────────────────╯
+#48 20.17 
+#48 20.26 Done in 19.8s using pnpm v10.14.0
+#48 DONE 28.3s
+
+#49 [customer-migrate build 1/3] WORKDIR /app
+#49 DONE 1.5s
+
+#50 [customer-migrate build 2/3] COPY . .
+#50 DONE 0.1s
+
+#51 [customer-migrate build 3/3] RUN BETTER_AUTH_SECRET=3fabc0454cb6c85a23518d10996f75dbf55af7e8c526daddb5ed3e8ff47f29cc   DATABASE_URL=postgresql://build:build@127.0.0.1:5432/build   pnpm build
+#51 0.666 
+#51 0.666 > app@ build /app
+#51 0.666 > agent-native build
+#51 0.666 
+#51 0.773 ▶ Agent-Native collects anonymous usage data.
+#51 0.773   It shows us which parts of the CLI work and where people get stuck.
+#51 0.773   Run "npx @agent-native/core telemetry disable" to opt out.
+#51 0.773   https://www.agent-native.com/docs/telemetry
+#51 0.773 
+#51 1.468 Building (React Router framework mode)...
+#51 4.449 Using Vite Environment API
+#51 4.465 vite v8.1.0 building client environment for production...
+#51 4.552 [2Ktransforming...[38;5;147m[LARGE_BARREL_MODULES] [0mnode_modules/.pnpm/@tabler+icons-react@3.44.0_react@19.2.7/node_modules/@tabler/icons-react/dist/esm/tabler-icons-react.mjs has 6149 re-exports. Eagerly resolving every entry can significantly slow down the build. Consider using `@rolldown/plugin-transform-imports` to rewrite imports at the source level so the barrel file is never loaded.
+#51 7.109  [38;5;240m │[0m 
+#51 7.109  [38;5;240m │[0m [38;5;115mHelp[0m: See https://github.com/rolldown/plugins/tree/main/packages/transform-imports for usage.
+#51 7.109 
+#51 9.939 ✓ 1097 modules transformed.
+#51 10.15 rendering chunks...
+#51 10.49 computing gzip size...
+#51 10.51 build/client/assets/geist-cyrillic-ext-wght-normal-DjL33-gN.woff2    7.42 kB
+#51 10.51 build/client/assets/geist-vietnamese-wght-normal-6IgcOCM7.woff2      8.00 kB
+#51 10.51 build/client/assets/inter-vietnamese-wght-normal-CBcvBZtf.woff2     10.25 kB
+#51 10.51 build/client/assets/inter-greek-ext-wght-normal-DlzME5K_.woff2      11.23 kB
+#51 10.51 build/client/assets/geist-cyrillic-wght-normal-BEAKL7Jp.woff2       15.08 kB
+#51 10.51 build/client/assets/geist-latin-ext-wght-normal-DC-KSUi6.woff2      16.51 kB
+#51 10.51 build/client/assets/inter-cyrillic-wght-normal-DqGufNeO.woff2       18.74 kB
+#51 10.51 build/client/assets/inter-greek-wght-normal-CkhJZR-_.woff2          18.99 kB
+#51 10.51 build/client/.vite/manifest.json                                    25.56 kB │ gzip:  2.65 kB
+#51 10.51 build/client/assets/inter-cyrillic-ext-wght-normal-BOeWTOD4.woff2   25.96 kB
+#51 10.51 build/client/assets/geist-latin-wght-normal-BgDaEnEv.woff2          29.40 kB
+#51 10.51 build/client/assets/inter-latin-wght-normal-Dx4kXJAl.woff2          48.25 kB
+#51 10.51 build/client/assets/inter-latin-ext-wght-normal-DO1Apj_S.woff2      85.06 kB
+#51 10.51 build/client/assets/global-CJZsbRZJ.css                            471.75 kB │ gzip: 69.48 kB
+#51 10.51 build/client/assets/record-DxS0EmMT.js                               0.11 kB │ gzip:  0.12 kB
+#51 10.51 build/client/assets/app-status-BQ6Kvm2b.js                           0.12 kB │ gzip:  0.12 kB
+#51 10.51 build/client/assets/browser-Brwa_wdh.js                              0.19 kB │ gzip:  0.17 kB
+#51 10.51 build/client/assets/analytics-BzR6DMO2.js                            0.20 kB │ gzip:  0.16 kB
+#51 10.51 build/client/assets/jsx-runtime-fBfwind-.js                          0.42 kB │ gzip:  0.29 kB
+#51 10.51 build/client/assets/oauth-popup-CI4ZDqW3.js                          0.52 kB │ gzip:  0.35 kB
+#51 10.51 build/client/assets/createReactComponent-C-DRqPhY.js                 0.82 kB │ gzip:  0.45 kB
+#51 10.51 build/client/assets/optional-peer-BHoJSOIB.js                        1.24 kB │ gzip:  0.74 kB
+#51 10.51 build/client/assets/preload-helper-CZgWQFsJ.js                       1.25 kB │ gzip:  0.70 kB
+#51 10.51 build/client/assets/browser-tab-id-BMMEtvDr.js                       1.76 kB │ gzip:  0.80 kB
+#51 10.51 build/client/assets/theme-family-ChLR5luz.js                         1.98 kB │ gzip:  0.77 kB
+#51 10.51 build/client/assets/use-change-version-DCOIQHet.js                   1.99 kB │ gzip:  0.77 kB
+#51 10.51 build/client/assets/use-poll-loop-_boKT7LN.js                        2.36 kB │ gzip:  1.15 kB
+#51 10.51 build/client/assets/shared-BgMVuCTI.js                               2.93 kB │ gzip:  1.25 kB
+#51 10.51 build/client/assets/react-dom-0ZK-Lw7i.js                            3.53 kB │ gzip:  1.33 kB
+#51 10.51 build/client/assets/entry.client-ehT-nDGY.js                         4.14 kB │ gzip:  1.61 kB
+#51 10.51 build/client/assets/zh-CN-Dv4FTbf6.js                                4.69 kB │ gzip:  2.37 kB
+#51 10.51 build/client/assets/zh-TW-BvsT5q75.js                                4.78 kB │ gzip:  2.41 kB
+#51 10.51 build/client/assets/en-US-D-uzTsf1.js                                4.96 kB │ gzip:  2.01 kB
+#51 10.51 build/client/assets/es-ES-xXU52ZLp.js                                5.47 kB │ gzip:  2.24 kB
+#51 10.51 build/client/assets/pt-BR-eGhen29_.js                                5.51 kB │ gzip:  2.24 kB
+#51 10.51 build/client/assets/ko-KR-B_56uzJA.js                                5.59 kB │ gzip:  2.50 kB
+#51 10.51 build/client/assets/de-DE-BsoYe8Sg.js                                5.64 kB │ gzip:  2.35 kB
+#51 10.51 build/client/assets/fr-FR-BeF_BFUr.js                                5.71 kB │ gzip:  2.31 kB
+#51 10.51 build/client/assets/ja-JP-Dwq5QWcz.js                                6.21 kB │ gzip:  2.58 kB
+#51 10.51 build/client/assets/ar-SA-Dt0yv8WJ.js                                6.62 kB │ gzip:  2.56 kB
+#51 10.51 build/client/assets/ThemeFamilySync-1CH_iB9u.js                      7.13 kB │ gzip:  2.51 kB
+#51 10.51 build/client/assets/use-session-BTMbk4TD.js                          7.42 kB │ gzip:  3.06 kB
+#51 10.51 build/client/assets/react-B8IZ02wI.js                                8.16 kB │ gzip:  3.15 kB
+#51 10.51 build/client/assets/hi-IN-DmW-ZVyR.js                                9.20 kB │ gzip:  2.73 kB
+#51 10.51 build/client/assets/AgentRunAwareness-BRGerOwQ.js                    9.74 kB │ gzip:  4.02 kB
+#51 10.51 build/client/assets/session-replay-endpoint-BwlM_x6z.js              9.90 kB │ gzip:  3.83 kB
+#51 10.51 build/client/assets/IconChevronRight-DDKSUjDu.js                    11.33 kB │ gzip:  4.61 kB
+#51 10.51 build/client/assets/esm-CWqsxKDN.js                                 12.82 kB │ gzip:  4.43 kB
+#51 10.51 build/client/assets/use-action-gjjv5Yqm.js                          26.56 kB │ gzip:  9.93 kB
+#51 10.51 build/client/assets/useMutation-CGGjseJZ.js                         29.14 kB │ gzip:  8.95 kB
+#51 10.51 build/client/assets/IconCheck-BWYWMUiP.js                           32.70 kB │ gzip:  9.19 kB
+#51 10.51 build/client/assets/components-DqFEeiGY.js                          37.57 kB │ gzip: 12.99 kB
+#51 10.51 build/client/assets/dist-DwIlBpm0.js                                39.14 kB │ gzip: 13.39 kB
+#51 10.51 build/client/assets/webmcp-Cvn_mT7T.js                              42.95 kB │ gzip: 13.25 kB
+#51 10.51 build/client/assets/session-replay-DgGIdyx-.js                      49.80 kB │ gzip: 15.74 kB
+#51 10.51 build/client/assets/analytics-B2EpgLwF.js                           57.89 kB │ gzip: 19.49 kB
+#51 10.51 build/client/assets/auth-client.js                                  63.55 kB │ gzip: 19.34 kB
+#51 10.51 build/client/assets/hooks-BskCFQ-3.js                               70.12 kB │ gzip: 23.25 kB
+#51 10.51 build/client/assets/FirstRunOnboarding-S1zARRo7.js                  71.02 kB │ gzip: 19.68 kB
+#51 10.51 build/client/assets/api-path-9Fax_axW.js                            75.55 kB │ gzip: 26.09 kB
+#51 10.51 build/client/assets/collapsible-pebNBUht.js                        120.61 kB │ gzip: 40.07 kB
+#51 10.51 build/client/assets/renderer-BG48RBbr.js                           137.54 kB │ gzip: 43.40 kB
+#51 10.51 build/client/assets/_index--ra9HB81.js                             174.32 kB │ gzip: 49.06 kB
+#51 10.51 build/client/assets/client-BXMKfmWK.js                             178.88 kB │ gzip: 56.48 kB
+#51 10.51 build/client/assets/i18n-DmEgVMo9.js                               183.60 kB │ gzip: 62.37 kB
+#51 10.51 build/client/assets/root-B4DoxW1G.js                               254.89 kB │ gzip: 78.45 kB
+#51 10.51 
+#51 10.51 [33m[PLUGIN_TIMINGS] [0mYour build spent significant time in plugins. Here is a breakdown:
+#51 10.51   - react-router:dot-server (43%)
+#51 10.51   - react-router:virtual-modules (36%)
+#51 10.51   - react-router:inject-hmr-runtime (18%)
+#51 10.51   - react-router:hmr-runtime (3%)
+#51 10.51 See https://rolldown.rs/reference/InputOptions.checks#plugintimings for more details.
+#51 10.51 
+#51 10.52 ✓ built in 6.05s
+#51 10.52 vite v8.1.0 building ssr environment for production...
+#51 10.53 [2Ktransforming...[38;5;147m[LARGE_BARREL_MODULES] [0mnode_modules/.pnpm/@tabler+icons-react@3.44.0_react@19.2.7/node_modules/@tabler/icons-react/dist/esm/tabler-icons-react.mjs has 6149 re-exports. Eagerly resolving every entry can significantly slow down the build. Consider using `@rolldown/plugin-transform-imports` to rewrite imports at the source level so the barrel file is never loaded.
+#51 11.64  [38;5;240m │[0m 
+#51 11.64  [38;5;240m │[0m [38;5;115mHelp[0m: See https://github.com/rolldown/plugins/tree/main/packages/transform-imports for usage.
+#51 11.64 
+#51 13.61 ✓ 615 modules transformed.
+#51 13.77 rendering chunks...
+#51 13.86 
+#51 13.87 ✓ 13 assets cleaned from React Router server build.
+#51 13.87 build/client/assets/global-CJZsbRZJ.css
+#51 13.87 build/client/assets/inter-cyrillic-ext-wght-normal-BOeWTOD4.woff2
+#51 13.87 build/client/assets/inter-cyrillic-wght-normal-DqGufNeO.woff2
+#51 13.87 build/client/assets/inter-greek-ext-wght-normal-DlzME5K_.woff2
+#51 13.87 build/client/assets/inter-greek-wght-normal-CkhJZR-_.woff2
+#51 13.87 build/client/assets/inter-vietnamese-wght-normal-CBcvBZtf.woff2
+#51 13.87 build/client/assets/inter-latin-ext-wght-normal-DO1Apj_S.woff2
+#51 13.87 build/client/assets/inter-latin-wght-normal-Dx4kXJAl.woff2
+#51 13.87 build/client/assets/geist-cyrillic-ext-wght-normal-DjL33-gN.woff2
+#51 13.87 build/client/assets/geist-cyrillic-wght-normal-BEAKL7Jp.woff2
+#51 13.87 build/client/assets/geist-vietnamese-wght-normal-6IgcOCM7.woff2
+#51 13.87 build/client/assets/geist-latin-ext-wght-normal-DC-KSUi6.woff2
+#51 13.87 build/client/assets/geist-latin-wght-normal-BgDaEnEv.woff2
+#51 13.87 
+#51 13.87 computing gzip size...
+#51 13.89 build/server/.vite/manifest.json                                     7.39 kB │ gzip:   0.83 kB
+#51 13.89 build/server/assets/geist-cyrillic-ext-wght-normal-DjL33-gN.woff2    7.42 kB
+#51 13.89 build/server/assets/geist-vietnamese-wght-normal-6IgcOCM7.woff2      8.00 kB
+#51 13.89 build/server/assets/inter-vietnamese-wght-normal-CBcvBZtf.woff2     10.25 kB
+#51 13.89 build/server/assets/inter-greek-ext-wght-normal-DlzME5K_.woff2      11.23 kB
+#51 13.89 build/server/assets/geist-cyrillic-wght-normal-BEAKL7Jp.woff2       15.08 kB
+#51 13.89 build/server/assets/geist-latin-ext-wght-normal-DC-KSUi6.woff2      16.51 kB
+#51 13.89 build/server/assets/inter-cyrillic-wght-normal-DqGufNeO.woff2       18.74 kB
+#51 13.89 build/server/assets/inter-greek-wght-normal-CkhJZR-_.woff2          18.99 kB
+#51 13.89 build/server/assets/inter-cyrillic-ext-wght-normal-BOeWTOD4.woff2   25.96 kB
+#51 13.89 build/server/assets/geist-latin-wght-normal-BgDaEnEv.woff2          29.40 kB
+#51 13.89 build/server/assets/inter-latin-wght-normal-Dx4kXJAl.woff2          48.25 kB
+#51 13.89 build/server/assets/inter-latin-ext-wght-normal-DO1Apj_S.woff2      85.06 kB
+#51 13.89 build/server/assets/global-CJZsbRZJ.css                            471.75 kB │ gzip:  69.48 kB
+#51 13.89 build/server/assets/ThemeFamilySync-BMf4LQjC.js                      0.34 kB │ gzip:   0.23 kB
+#51 13.89 build/server/assets/AgentRunAwareness-DqHxItWt.js                   18.90 kB │ gzip:   5.92 kB
+#51 13.89 build/server/assets/FirstRunOnboarding-CiBZ6F2c.js                 121.94 kB │ gzip:  24.69 kB
+#51 13.89 build/server/assets/collapsible-D4vAgaMF.js                        332.87 kB │ gzip:  72.71 kB
+#51 13.89 build/server/index.js                                              740.87 kB │ gzip: 171.97 kB
+#51 13.89 
+#51 13.89 [33m[PLUGIN_TIMINGS] [0mYour build spent significant time in plugins. Here is a breakdown:
+#51 13.89   - react-router:virtual-modules (77%)
+#51 13.89   - react-router:inject-hmr-runtime (8%)
+#51 13.89   - react-router:hmr-runtime (7%)
+#51 13.89   - react-router:dot-server (6%)
+#51 13.89 See https://rolldown.rs/reference/InputOptions.checks#plugintimings for more details.
+#51 13.89 
+#51 13.89 ✓ built in 3.37s
+#51 14.53 [deploy] Building for node...
+#51 14.59 [deploy] Building for preset "node" via Nitro...
+#51 15.41 [nitro] ✔ Generated public .output/public
+#51 15.43 [deploy] Copied client assets to .output/public
+#51 15.49 [nitro] ℹ Building server (builder: rolldown, preset: node-server, compatibility date: 2026-12-24)
+#51 15.50 MISSING_CODE_SPLITTING_GROUP_DEBUG_NAME
+#51 15.50 MISSING_CODE_SPLITTING_GROUP_DEBUG_NAME
+#51 15.50 `output.codeSplitting.groups[0].name` is a function. Set `output.codeSplitting.groups[0].debugName` so the bundler timing report can identify this group.
+#51 15.50 `output.codeSplitting.groups[1].name` is a function. Set `output.codeSplitting.groups[1].debugName` so the bundler timing report can identify this group.
+#51 15.55 [h3] rules: compiler: preMerge could not be applied — falling back to plain compilation.
+#51 15.55   [h3] rules: preMerge: `/icon-*.svg` and `/agent-native-*.svg` partially overlap — the most specific match is ambiguous. Split the overlap into explicit rules or disable preMerge.
+#51 19.94 ℹ Tracing dependencies:
+#51 19.94 - node-pty (1.1.0)
+#51 19.96 ✔ Traced 1 dependencies (10 files) in 319ms.
+#51 19.96 ℹ Ensure your production environment matches the builder OS and architecture (linux-x64) to avoid native module issues.
+#51 24.70 MODULE_LEVEL_DIRECTIVE
+#51 24.70 node_modules/.pnpm/react-router@8.1.0_react-dom@19.2.7_react@19.2.7__react@19.2.7/node_modules/react-router/dist/production/index.js (11:0) [33m[MODULE_LEVEL_DIRECTIVE] [0mThe semantics of the module level directive "use client" in "node_modules/.pnpm/react-router@8.1.0_react-dom@19.2.7_react@19.2.7__react@19.2.7/node_modules/react-router/dist/production/index.js" may not be preserved when bundling.
+#51 24.70     [38;5;246m╭[0m[38;5;246m─[0m[38;5;246m[[0m node_modules/.pnpm/react-router@8.1.0_react-dom@19.2.7_react@19.2.7__react@19.2.7/node_modules/react-router/dist/production/index.js:11:1 [38;5;246m][0m
+#51 24.70     [38;5;246m│[0m
+#51 24.70  [38;5;246m11 │[0m "use client";
+#51 24.70  [38;5;240m   │[0m ──────┬──────  
+#51 24.70  [38;5;240m   │[0m       ╰──────── module level directive may not be preserved
+#51 24.70  [38;5;240m   │[0m 
+#51 24.70  [38;5;240m   │[0m [38;5;115mHelp[0m: For more information, see https://rolldown.rs/in-depth/directives#other-directives
+#51 24.70 [38;5;246m────╯[0m
+#51 24.70 
+#51 24.70 MODULE_LEVEL_DIRECTIVE
+#51 24.70 MODULE_LEVEL_DIRECTIVE
+#51 24.70 node_modules/.pnpm/@tanstack+react-query@5.101.2_react@19.2.7/node_modules/@tanstack/react-query/build/modern/useQuery.js (1:0) [33m[MODULE_LEVEL_DIRECTIVE] [0mThe semantics of the module level directive "use client" in "node_modules/.pnpm/@tanstack+react-query@5.101.2_react@19.2.7/node_modules/@tanstack/react-query/build/modern/useQuery.js" may not be preserved when bundling.
+#51 24.70    [38;5;246m╭[0m[38;5;246m─[0m[38;5;246m[[0m node_modules/.pnpm/@tanstack+react-query@5.101.2_react@19.2.7/node_modules/@tanstack/react-query/build/modern/useQuery.js:1:1 [38;5;246m][0m
+#51 24.70    [38;5;246m│[0m
+#51 24.70  [38;5;246m1 │[0m "use client";
+#51 24.70  [38;5;240m  │[0m ──────┬──────  
+#51 24.70  [38;5;240m  │[0m       ╰──────── module level directive may not be preserved
+#51 24.70  [38;5;240m  │[0m 
+#51 24.70  [38;5;240m  │[0m [38;5;115mHelp[0m: For more information, see https://rolldown.rs/in-depth/directives#other-directives
+#51 24.70 [38;5;246m───╯[0m
+#51 24.70 
+#51 24.70 node_modules/.pnpm/@tanstack+react-query@5.101.2_react@19.2.7/node_modules/@tanstack/react-query/build/modern/useSuspenseQueries.js (1:0) [33m[MODULE_LEVEL_DIRECTIVE] [0mThe semantics of the module level directive "use client" in "node_modules/.pnpm/@tanstack+react-query@5.101.2_react@19.2.7/node_modules/@tanstack/react-query/build/modern/useSuspenseQueries.js" may not be preserved when bundling.
+#51 24.70    [38;5;246m╭[0m[38;5;246m─[0m[38;5;246m[[0m node_modules/.pnpm/@tanstack+react-query@5.101.2_react@19.2.7/node_modules/@tanstack/react-query/build/modern/useSuspenseQueries.js:1:1 [38;5;246m][0m
+#51 24.70    [38;5;246m│[0m
+#51 24.70  [38;5;246m1 │[0m "use client";
+#51 24.70  [38;5;240m  │[0m ──────┬──────  
+#51 24.70  [38;5;240m  │[0m       ╰──────── module level directive may not be preserved
+#51 24.70  [38;5;240m  │[0m 
+#51 24.70  [38;5;240m  │[0m [38;5;115mHelp[0m: For more information, see https://rolldown.rs/in-depth/directives#other-directives
+#51 24.70 [38;5;246m───╯[0m
+#51 24.70 
+#51 24.70 node_modules/.pnpm/@tanstack+react-query@5.101.2_react@19.2.7/node_modules/@tanstack/react-query/build/modern/useSuspenseInfiniteQuery.js (1:0) [33m[MODULE_LEVEL_DIRECTIVE] [0mThe semantics of the module level directive "use client" in "node_modules/.pnpm/@tanstack+react-query@5.101.2_react@19.2.7/node_modules/@tanstack/react-query/build/modern/useSuspenseInfiniteQuery.js" may not be preserved when bundling.
+#51 24.70    [38;5;246m╭[0m[38;5;246m─[0m[38;5;246m[[0m node_modules/.pnpm/@tanstack+react-query@5.101.2_react@19.2.7/node_modules/@tanstack/react-query/build/modern/useSuspenseInfiniteQuery.js:1:1 [38;5;246m][0m
+#51 24.70    [38;5;246m│[0m
+#51 24.70  [38;5;246m1 │[0m "use client";
+#51 24.70  [38;5;240m  │[0m ──────┬──────  
+#51 24.70  [38;5;240m  │[0m       ╰──────── module level directive may not be preserved
+#51 24.70  [38;5;240m  │[0m 
+#51 24.70  [38;5;240m  │[0m [38;5;115mHelp[0m: For more information, see https://rolldown.rs/in-depth/directives#other-directives
+#51 24.70 [38;5;246m───╯[0m
+#51 24.70 
+#51 24.70 node_modules/.pnpm/@tanstack+react-query@5.101.2_react@19.2.7/node_modules/@tanstack/react-query/build/modern/useSuspenseQuery.js (1:0) [33m[MODULE_LEVEL_DIRECTIVE] [0mThe semantics of the module level directive "use client" in "node_modules/.pnpm/@tanstack+react-query@5.101.2_react@19.2.7/node_modules/@tanstack/react-query/build/modern/useSuspenseQuery.js" may not be preserved when bundling.
+#51 24.70    [38;5;246m╭[0m[38;5;246m─[0m[38;5;246m[[0m node_modules/.pnpm/@tanstack+react-query@5.101.2_react@19.2.7/node_modules/@tanstack/react-query/build/modern/useSuspenseQuery.js:1:1 [38;5;246m][0m
+#51 24.70    [38;5;246m│[0m
+#51 24.70  [38;5;246m1 │[0m "use client";
+#51 24.70  [38;5;240m  │[0m ──────┬──────  
+#51 24.70  [38;5;240m  │[0m       ╰──────── module level directive may not be preserved
+#51 24.70  [38;5;240m  │[0m 
+#51 24.70  [38;5;240m  │[0m [38;5;115mHelp[0m: For more information, see https://rolldown.rs/in-depth/directives#other-directives
+#51 24.70 [38;5;246m───╯[0m
+#51 24.70 
+#51 24.70 MODULE_LEVEL_DIRECTIVE
+#51 24.70 MODULE_LEVEL_DIRECTIVE
+#51 24.70 MODULE_LEVEL_DIRECTIVE
+#51 24.70 MODULE_LEVEL_DIRECTIVE
+#51 24.70 node_modules/.pnpm/@tanstack+react-query@5.101.2_react@19.2.7/node_modules/@tanstack/react-query/build/modern/QueryClientProvider.js (1:0) [33m[MODULE_LEVEL_DIRECTIVE] [0mThe semantics of the module level directive "use client" in "node_modules/.pnpm/@tanstack+react-query@5.101.2_react@19.2.7/node_modules/@tanstack/react-query/build/modern/QueryClientProvider.js" may not be preserved when bundling.
+#51 24.70    [38;5;246m╭[0m[38;5;246m─[0m[38;5;246m[[0m node_modules/.pnpm/@tanstack+react-query@5.101.2_react@19.2.7/node_modules/@tanstack/react-query/build/modern/QueryClientProvider.js:1:1 [38;5;246m][0m
+#51 24.70    [38;5;246m│[0m
+#51 24.70  [38;5;246m1 │[0m "use client";
+#51 24.70  [38;5;240m  │[0m ──────┬──────  
+#51 24.70  [38;5;240m  │[0m       ╰──────── module level directive may not be preserved
+#51 24.70  [38;5;240m  │[0m 
+#51 24.70  [38;5;240m  │[0m [38;5;115mHelp[0m: For more information, see https://rolldown.rs/in-depth/directives#other-directives
+#51 24.70 [38;5;246m───╯[0m
+#51 24.70 
+#51 24.70 node_modules/.pnpm/@tanstack+react-query@5.101.2_react@19.2.7/node_modules/@tanstack/react-query/build/modern/QueryErrorResetBoundary.js (1:0) [33m[MODULE_LEVEL_DIRECTIVE] [0mThe semantics of the module level directive "use client" in "node_modules/.pnpm/@tanstack+react-query@5.101.2_react@19.2.7/node_modules/@tanstack/react-query/build/modern/QueryErrorResetBoundary.js" may not be preserved when bundling.
+#51 24.70    [38;5;246m╭[0m[38;5;246m─[0m[38;5;246m[[0m node_modules/.pnpm/@tanstack+react-query@5.101.2_react@19.2.7/node_modules/@tanstack/react-query/build/modern/QueryErrorResetBoundary.js:1:1 [38;5;246m][0m
+#51 24.70    [38;5;246m│[0m
+#51 24.70  [38;5;246m1 │[0m "use client";
+#51 24.70  [38;5;240m  │[0m ──────┬──────  
+#51 24.70  [38;5;240m  │[0m       ╰──────── module level directive may not be preserved
+#51 24.70  [38;5;240m  │[0m 
+#51 24.70  [38;5;240m  │[0m [38;5;115mHelp[0m: For more information, see https://rolldown.rs/in-depth/directives#other-directives
+#51 24.70 [38;5;246m───╯[0m
+#51 24.70 
+#51 24.70 node_modules/.pnpm/@tanstack+react-query@5.101.2_react@19.2.7/node_modules/@tanstack/react-query/build/modern/useIsFetching.js (1:0) [33m[MODULE_LEVEL_DIRECTIVE] [0mThe semantics of the module level directive "use client" in "node_modules/.pnpm/@tanstack+react-query@5.101.2_react@19.2.7/node_modules/@tanstack/react-query/build/modern/useIsFetching.js" may not be preserved when bundling.
+#51 24.70    [38;5;246m╭[0m[38;5;246m─[0m[38;5;246m[[0m node_modules/.pnpm/@tanstack+react-query@5.101.2_react@19.2.7/node_modules/@tanstack/react-query/build/modern/useIsFetching.js:1:1 [38;5;246m][0m
+#51 24.70    [38;5;246m│[0m
+#51 24.70  [38;5;246m1 │[0m "use client";
+#51 24.70  [38;5;240m  │[0m ──────┬──────  
+#51 24.70  [38;5;240m  │[0m       ╰──────── module level directive may not be preserved
+#51 24.70  [38;5;240m  │[0m 
+#51 24.70  [38;5;240m  │[0m [38;5;115mHelp[0m: For more information, see https://rolldown.rs/in-depth/directives#other-directives
+#51 24.70 [38;5;246m───╯[0m
+#51 24.70 
+#51 24.70 node_modules/.pnpm/@tanstack+react-query@5.101.2_react@19.2.7/node_modules/@tanstack/react-query/build/modern/useQueries.js (1:0) [33m[MODULE_LEVEL_DIRECTIVE] [0mThe semantics of the module level directive "use client" in "node_modules/.pnpm/@tanstack+react-query@5.101.2_react@19.2.7/node_modules/@tanstack/react-query/build/modern/useQueries.js" may not be preserved when bundling.
+#51 24.70    [38;5;246m╭[0m[38;5;246m─[0m[38;5;246m[[0m node_modules/.pnpm/@tanstack+react-query@5.101.2_react@19.2.7/node_modules/@tanstack/react-query/build/modern/useQueries.js:1:1 [38;5;246m][0m
+#51 24.70    [38;5;246m│[0m
+#51 24.70  [38;5;246m1 │[0m "use client";
+#51 24.70  [38;5;240m  │[0m ──────┬──────  
+#51 24.70  [38;5;240m  │[0m       ╰──────── module level directive may not be preserved
+#51 24.70  [38;5;240m  │[0m 
+#51 24.70  [38;5;240m  │[0m [38;5;115mHelp[0m: For more information, see https://rolldown.rs/in-depth/directives#other-directives
+#51 24.70 [38;5;246m───╯[0m
+#51 24.70 
+#51 24.70 node_modules/.pnpm/@tanstack+react-query@5.101.2_react@19.2.7/node_modules/@tanstack/react-query/build/modern/useMutationState.js (1:0) [33m[MODULE_LEVEL_DIRECTIVE] [0mThe semantics of the module level directive "use client" in "node_modules/.pnpm/@tanstack+react-query@5.101.2_react@19.2.7/node_modules/@tanstack/react-query/build/modern/useMutationState.js" may not be preserved when bundling.
+#51 24.70    [38;5;246m╭[0m[38;5;246m─[0m[38;5;246m[[0m node_modules/.pnpm/@tanstack+react-query@5.101.2_react@19.2.7/node_modules/@tanstack/react-query/build/modern/useMutationState.js:1:1 [38;5;246m][0m
+#51 24.70    [38;5;246m│[0m
+#51 24.70  [38;5;246m1 │[0m "use client";
+#51 24.70  [38;5;240m  │[0m ──────┬──────  
+#51 24.70  [38;5;240m  │[0m       ╰──────── module level directive may not be preserved
+#51 24.70  [38;5;240m  │[0m 
+#51 24.70  [38;5;240m  │[0m [38;5;115mHelp[0m: For more information, see https://rolldown.rs/in-depth/directives#other-directives
+#51 24.70 [38;5;246m───╯[0m
+#51 24.70 
+#51 24.70 node_modules/.pnpm/@tanstack+react-query@5.101.2_react@19.2.7/node_modules/@tanstack/react-query/build/modern/HydrationBoundary.js (1:0) [33m[MODULE_LEVEL_DIRECTIVE] [0mThe semantics of the module level directive "use client" in "node_modules/.pnpm/@tanstack+react-query@5.101.2_react@19.2.7/node_modules/@tanstack/react-query/build/modern/HydrationBoundary.js" may not be preserved when bundling.
+#51 24.70    [38;5;246m╭[0m[38;5;246m─[0m[38;5;246m[[0m node_modules/.pnpm/@tanstack+react-query@5.101.2_react@19.2.7/node_modules/@tanstack/react-query/build/modern/HydrationBoundary.js:1:1 [38;5;246m][0m
+#51 24.70    [38;5;246m│[0m
+#51 24.70  [38;5;246m1 │[0m "use client";
+#51 24.70  [38;5;240m  │[0m ──────┬──────  
+#51 24.70  [38;5;240m  │[0m       ╰──────── module level directive may not be preserved
+#51 24.70  [38;5;240m  │[0m 
+#51 24.70  [38;5;240m  │[0m [38;5;115mHelp[0m: For more information, see https://rolldown.rs/in-depth/directives#other-directives
+#51 24.70 [38;5;246m───╯[0m
+#51 24.70 
+#51 24.70 node_modules/.pnpm/@tanstack+react-query@5.101.2_react@19.2.7/node_modules/@tanstack/react-query/build/modern/useMutation.js (1:0) [33m[MODULE_LEVEL_DIRECTIVE] [0mThe semantics of the module level directive "use client" in "node_modules/.pnpm/@tanstack+react-query@5.101.2_react@19.2.7/node_modules/@tanstack/react-query/build/modern/useMutation.js" may not be preserved when bundling.
+#51 24.70    [38;5;246m╭[0m[38;5;246m─[0m[38;5;246m[[0m node_modules/.pnpm/@tanstack+react-query@5.101.2_react@19.2.7/node_modules/@tanstack/react-query/build/modern/useMutation.js:1:1 [38;5;246m][0m
+#51 24.70    [38;5;246m│[0m
+#51 24.70  [38;5;246m1 │[0m "use client";
+#51 24.70  [38;5;240m  │[0m ──────┬──────  
+#51 24.70  [38;5;240m  │[0m       ╰──────── module level directive may not be preserved
+#51 24.70  [38;5;240m  │[0m 
+#51 24.70  [38;5;240m  │[0m [38;5;115mHelp[0m: For more information, see https://rolldown.rs/in-depth/directives#other-directives
+#51 24.70 [38;5;246m───╯[0m
+#51 24.70 
+#51 24.70 MODULE_LEVEL_DIRECTIVE
+#51 24.70 MODULE_LEVEL_DIRECTIVE
+#51 24.70 MODULE_LEVEL_DIRECTIVE
+#51 24.70 MODULE_LEVEL_DIRECTIVE
+#51 24.70 MODULE_LEVEL_DIRECTIVE
+#51 24.70 MODULE_LEVEL_DIRECTIVE
+#51 24.70 MODULE_LEVEL_DIRECTIVE
+#51 24.70 MODULE_LEVEL_DIRECTIVE
+#51 24.70 MODULE_LEVEL_DIRECTIVE
+#51 24.70 node_modules/.pnpm/@tanstack+react-query@5.101.2_react@19.2.7/node_modules/@tanstack/react-query/build/modern/useInfiniteQuery.js (1:0) [33m[MODULE_LEVEL_DIRECTIVE] [0mThe semantics of the module level directive "use client" in "node_modules/.pnpm/@tanstack+react-query@5.101.2_react@19.2.7/node_modules/@tanstack/react-query/build/modern/useInfiniteQuery.js" may not be preserved when bundling.
+#51 24.70    [38;5;246m╭[0m[38;5;246m─[0m[38;5;246m[[0m node_modules/.pnpm/@tanstack+react-query@5.101.2_react@19.2.7/node_modules/@tanstack/react-query/build/modern/useInfiniteQuery.js:1:1 [38;5;246m][0m
+#51 24.70    [38;5;246m│[0m
+#51 24.70  [38;5;246m1 │[0m "use client";
+#51 24.70  [38;5;240m  │[0m ──────┬──────  
+#51 24.70  [38;5;240m  │[0m       ╰──────── module level directive may not be preserved
+#51 24.70  [38;5;240m  │[0m 
+#51 24.70  [38;5;240m  │[0m [38;5;115mHelp[0m: For more information, see https://rolldown.rs/in-depth/directives#other-directives
+#51 24.70 [38;5;246m───╯[0m
+#51 24.70 
+#51 24.70 node_modules/.pnpm/@tanstack+react-query@5.101.2_react@19.2.7/node_modules/@tanstack/react-query/build/modern/IsRestoringProvider.js (1:0) [33m[MODULE_LEVEL_DIRECTIVE] [0mThe semantics of the module level directive "use client" in "node_modules/.pnpm/@tanstack+react-query@5.101.2_react@19.2.7/node_modules/@tanstack/react-query/build/modern/IsRestoringProvider.js" may not be preserved when bundling.
+#51 24.70    [38;5;246m╭[0m[38;5;246m─[0m[38;5;246m[[0m node_modules/.pnpm/@tanstack+react-query@5.101.2_react@19.2.7/node_modules/@tanstack/react-query/build/modern/IsRestoringProvider.js:1:1 [38;5;246m][0m
+#51 24.70    [38;5;246m│[0m
+#51 24.70  [38;5;246m1 │[0m "use client";
+#51 24.70  [38;5;240m  │[0m ──────┬──────  
+#51 24.70  [38;5;240m  │[0m       ╰──────── module level directive may not be preserved
+#51 24.70  [38;5;240m  │[0m 
+#51 24.70  [38;5;240m  │[0m [38;5;115mHelp[0m: For more information, see https://rolldown.rs/in-depth/directives#other-directives
+#51 24.70 [38;5;246m───╯[0m
+#51 24.70 
+#51 24.70 node_modules/.pnpm/@tanstack+react-query@5.101.2_react@19.2.7/node_modules/@tanstack/react-query/build/modern/useBaseQuery.js (1:0) [33m[MODULE_LEVEL_DIRECTIVE] [0mThe semantics of the module level directive "use client" in "node_modules/.pnpm/@tanstack+react-query@5.101.2_react@19.2.7/node_modules/@tanstack/react-query/build/modern/useBaseQuery.js" may not be preserved when bundling.
+#51 24.70    [38;5;246m╭[0m[38;5;246m─[0m[38;5;246m[[0m node_modules/.pnpm/@tanstack+react-query@5.101.2_react@19.2.7/node_modules/@tanstack/react-query/build/modern/useBaseQuery.js:1:1 [38;5;246m][0m
+#51 24.70    [38;5;246m│[0m
+#51 24.70  [38;5;246m1 │[0m "use client";
+#51 24.70  [38;5;240m  │[0m ──────┬──────  
+#51 24.70  [38;5;240m  │[0m       ╰──────── module level directive may not be preserved
+#51 24.70  [38;5;240m  │[0m 
+#51 24.70  [38;5;240m  │[0m [38;5;115mHelp[0m: For more information, see https://rolldown.rs/in-depth/directives#other-directives
+#51 24.70 [38;5;246m───╯[0m
+#51 24.70 
+#51 24.70 node_modules/.pnpm/@tanstack+react-query@5.101.2_react@19.2.7/node_modules/@tanstack/react-query/build/modern/errorBoundaryUtils.js (1:0) [33m[MODULE_LEVEL_DIRECTIVE] [0mThe semantics of the module level directive "use client" in "node_modules/.pnpm/@tanstack+react-query@5.101.2_react@19.2.7/node_modules/@tanstack/react-query/build/modern/errorBoundaryUtils.js" may not be preserved when bundling.
+#51 24.70    [38;5;246m╭[0m[38;5;246m─[0m[38;5;246m[[0m node_modules/.pnpm/@tanstack+react-query@5.101.2_react@19.2.7/node_modules/@tanstack/react-query/build/modern/errorBoundaryUtils.js:1:1 [38;5;246m][0m
+#51 24.70    [38;5;246m│[0m
+#51 24.70  [38;5;246m1 │[0m "use client";
+#51 24.70  [38;5;240m  │[0m ──────┬──────  
+#51 24.70  [38;5;240m  │[0m       ╰──────── module level directive may not be preserved
+#51 24.70  [38;5;240m  │[0m 
+#51 24.70  [38;5;240m  │[0m [38;5;115mHelp[0m: For more information, see https://rolldown.rs/in-depth/directives#other-directives
+#51 24.70 [38;5;246m───╯[0m
+#51 24.70 
+#51 24.71 ℹ Generated .output/nitro.json
+#51 24.71 [nitro] ✔ Server built in 9227ms
+#51 25.43   ├─ .output/server/_...page_.get.mjs (134 B) (131 B gzip)
+#51 25.43   ├─ .output/server/_chunks/agent-native-core.mjs (12.8 MB) (4.32 MB gzip)
+#51 25.43   ├─ .output/server/_chunks/AgentRunAwareness-DqHxItWt.mjs (8.44 kB) (3.51 kB gzip)
+#51 25.43   ├─ .output/server/_chunks/collapsible-D4vAgaMF.mjs (143 kB) (44.8 kB gzip)
+#51 25.43   ├─ .output/server/_chunks/FirstRunOnboarding-CiBZ6F2c.mjs (63.7 kB) (16.8 kB gzip)
+#51 25.43   ├─ .output/server/_chunks/server.mjs (403 kB) (113 kB gzip)
+#51 25.43   ├─ .output/server/_chunks/ThemeFamilySync-BMf4LQjC.mjs (107 B) (117 B gzip)
+#51 25.43   ├─ .output/server/_libs/@agent-native/otel+[...].mjs (342 kB) (77.2 kB gzip)
+#51 25.43   ├─ .output/server/_libs/@ai-sdk/anthropic+[...].mjs (184 kB) (42.7 kB gzip)
+#51 25.43   ├─ .output/server/_libs/@ai-sdk/gateway+[...].mjs (84.4 kB) (23.7 kB gzip)
+#51 25.43   ├─ .output/server/_libs/@clack/core+[...].mjs (29.2 kB) (9.6 kB gzip)
+#51 25.43   ├─ .output/server/_libs/@modelcontextprotocol/client+[...].mjs (9.53 kB) (3.77 kB gzip)
+#51 25.43   ├─ .output/server/_libs/ai-sdk__cohere.mjs (13.5 kB) (4.55 kB gzip)
+#51 25.43   ├─ .output/server/_libs/ai-sdk__google.mjs (98.8 kB) (26.3 kB gzip)
+#51 25.43   ├─ .output/server/_libs/ai-sdk__groq.mjs (13.8 kB) (4.63 kB gzip)
+#51 25.43   ├─ .output/server/_libs/ai-sdk__mistral.mjs (14.2 kB) (4.79 kB gzip)
+#51 25.43   ├─ .output/server/_libs/ai-sdk__openai.mjs (111 kB) (25.4 kB gzip)
+#51 25.43   ├─ .output/server/_libs/ai-sdk-ollama+[...].mjs (393 kB) (89.3 kB gzip)
+#51 25.43   ├─ .output/server/_libs/ai.mjs (200 kB) (47.8 kB gzip)
+#51 25.43   ├─ .output/server/_libs/anthropic-ai__sdk.mjs (83.7 kB) (20.8 kB gzip)
+#51 25.43   ├─ .output/server/_libs/better-auth__drizzle-adapter.mjs (14.7 kB) (4.3 kB gzip)
+#51 25.43   ├─ .output/server/_libs/better-auth__kysely-adapter.mjs (6.69 kB) (1.94 kB gzip)
+#51 25.43   ├─ .output/server/_libs/better-auth__memory-adapter.mjs (5.72 kB) (2.17 kB gzip)
+#51 25.43   ├─ .output/server/_libs/better-auth.mjs (627 B) (301 B gzip)
+#51 25.43   ├─ .output/server/_libs/clack__prompts.mjs (30.7 kB) (9.28 kB gzip)
+#51 25.43   ├─ .output/server/_libs/drizzle-orm+postgres.mjs (46.2 kB) (16.7 kB gzip)
+#51 25.43   ├─ .output/server/_libs/h3.mjs (5.25 kB) (2.41 kB gzip)
+#51 25.43   ├─ .output/server/_libs/hookable.mjs (628 B) (358 B gzip)
+#51 25.43   ├─ .output/server/_libs/jiti.mjs (180 kB) (57.3 kB gzip)
+#51 25.43   ├─ .output/server/_libs/linkedom.mjs (177 kB) (62.2 kB gzip)
+#51 25.43   ├─ .output/server/_libs/mixmark-io__domino.mjs (231 kB) (62.7 kB gzip)
+#51 25.43   ├─ .output/server/_libs/modelcontextprotocol__server.mjs (318 kB) (81.4 kB gzip)
+#51 25.43   ├─ .output/server/_libs/mozilla__readability.mjs (33.8 kB) (11.2 kB gzip)
+#51 25.43   ├─ .output/server/_libs/neondatabase__serverless.mjs (142 kB) (44.3 kB gzip)
+#51 25.43   ├─ .output/server/_libs/openrouter__ai-sdk-provider.mjs (76.6 kB) (20.7 kB gzip)
+#51 25.43   ├─ .output/server/_libs/opentelemetry__resources.mjs (4.62 kB) (1 kB gzip)
+#51 25.43   ├─ .output/server/_libs/prettier.mjs (926 kB) (259 kB gzip)
+#51 25.43   ├─ .output/server/_libs/react-dom.mjs (515 kB) (154 kB gzip)
+#51 25.43   ├─ .output/server/_libs/react-router.mjs (19.2 kB) (6.79 kB gzip)
+#51 25.43   ├─ .output/server/_libs/run.mjs (2.98 MB) (1 MB gzip)
+#51 25.43   ├─ .output/server/_libs/turndown.mjs (10.6 kB) (4.09 kB gzip)
+#51 25.43   ├─ .output/server/_libs/ufo.mjs (1.05 kB) (512 B gzip)
+#51 25.43   ├─ .output/server/_libs/vercel__oidc.mjs (1.36 kB) (730 B gzip)
+#51 25.43   ├─ .output/server/_libs/ws.mjs (47 kB) (13.4 kB gzip)
+#51 25.43   ├─ .output/server/_routes/index.mjs (42 B) (62 B gzip)
+#51 25.43   ├─ .output/server/_runtime.mjs (840 B) (503 B gzip)
+#51 25.43   ├─ .output/server/_virtual/virtual_agents-bundle.mjs (369 kB) (123 kB gzip)
+#51 25.43   ├─ .output/server/index.mjs (70.5 kB) (17.4 kB gzip)
+#51 25.43   └─ .output/server/package.json (145 B) (120 B gzip)
+#51 25.43 Σ Total size: 22.8 MB (7.59 MB gzip)
+#51 25.43 [nitro] ✔ You can preview this build using npx nitro preview
+#51 26.07 [deploy] Nitro build complete for preset "node".
+#51 26.31 
+#51 26.31 Build complete.
+#51 DONE 26.5s
+
+#52 [customer-migrate] exporting to image
+#52 exporting layers
+#52 exporting layers 100.3s done
+#52 exporting manifest sha256:8ebc361eb792bef5b67072beae97873f48150950a1192b73f0130d4e2e9f41e8 0.0s done
+#52 exporting config sha256:615d3d206f52160844a53af764abab18ba27b93b6c5434066585f3908f67345b 0.0s done
+#52 exporting attestation manifest sha256:d3bff3d59540f262feb8ea65e81cc4fda077bb4ec9ad0e795f0c69d901830fc8 0.0s done
+#52 exporting manifest list sha256:12b09e03c49dc8a66cd8bf713e9a810f15f06eb9537e0de355ed406d8037f6e3 0.0s done
+#52 naming to docker.io/library/dant-customer-migrate:latest
+#52 naming to docker.io/library/dant-customer-migrate:latest done
+#52 unpacking to docker.io/library/dant-customer-migrate:latest
+#52 unpacking to docker.io/library/dant-customer-migrate:latest 55.6s done
+#52 DONE 156.1s
+
+#53 [customer-migrate] resolving provenance for metadata file
+#53 DONE 0.0s
+
+#39 [customer-web internal] load build definition from Dockerfile
+#39 CACHED
+
+#40 [customer-web internal] load metadata for docker.io/library/node:22-bookworm-slim
+#40 DONE 2.5s
+
+#41 [customer-web internal] load .dockerignore
+#41 CACHED
+
+#43 [customer-web internal] load build context
+#43 DONE 0.1s
+
+#42 [customer-web base 1/2] FROM docker.io/library/node:22-bookworm-slim@sha256:c88745c2d38bc82ba20d2bdfdb18423b1d2b8968dbcfc6dbae140044ed14b31e
+#42 resolve docker.io/library/node:22-bookworm-slim@sha256:c88745c2d38bc82ba20d2bdfdb18423b1d2b8968dbcfc6dbae140044ed14b31e 0.1s done
+#42 CACHED
+
+#49 [customer-web build 1/3] WORKDIR /app
+#49 CACHED
+
+#44 [customer-web base 2/2] RUN corepack enable && corepack prepare pnpm@10.14.0 --activate
+#44 CACHED
+
+#45 [customer-web deps 1/4] WORKDIR /app
+#45 CACHED
+
+#46 [customer-web deps 2/4] RUN apt-get update   && apt-get install -y --no-install-recommends python3 make g++   && rm -rf /var/lib/apt/lists/*
+#46 CACHED
+
+#47 [customer-web deps 3/4] COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
+#47 CACHED
+
+#48 [customer-web deps 4/4] RUN pnpm install --frozen-lockfile
+#48 CACHED
+
+#50 [customer-web build 2/3] COPY . .
+#50 CACHED
+
+#54 [customer-web build 3/3] RUN BETTER_AUTH_SECRET=3fabc0454cb6c85a23518d10996f75dbf55af7e8c526daddb5ed3e8ff47f29cc   DATABASE_URL=postgresql://build:build@127.0.0.1:5432/build   pnpm build
+#54 1.033 
+#54 1.033 > app@ build /app
+#54 1.033 > agent-native build
+#54 1.033 
+#54 1.128 ▶ Agent-Native collects anonymous usage data.
+#54 1.128   It shows us which parts of the CLI work and where people get stuck.
+#54 1.128   Run "npx @agent-native/core telemetry disable" to opt out.
+#54 1.128   https://www.agent-native.com/docs/telemetry
+#54 1.128 
+#54 1.957 Building (React Router framework mode)...
+#54 4.689 Using Vite Environment API
+#54 4.694 vite v8.1.0 building client environment for production...
+#54 4.765 [2Ktransforming...
+#54 ...
+
+#55 [customer-web runner 2/3] WORKDIR /app
+#55 DONE 5.1s
+
+#54 [customer-web build 3/3] RUN BETTER_AUTH_SECRET=3fabc0454cb6c85a23518d10996f75dbf55af7e8c526daddb5ed3e8ff47f29cc   DATABASE_URL=postgresql://build:build@127.0.0.1:5432/build   pnpm build
+#54 4.765 [2Ktransforming...[38;5;147m[LARGE_BARREL_MODULES] [0mnode_modules/.pnpm/@tabler+icons-react@3.44.0_react@19.2.7/node_modules/@tabler/icons-react/dist/esm/tabler-icons-react.mjs has 6149 re-exports. Eagerly resolving every entry can significantly slow down the build. Consider using `@rolldown/plugin-transform-imports` to rewrite imports at the source level so the barrel file is never loaded.
+#54 7.509  [38;5;240m │[0m 
+#54 7.509  [38;5;240m │[0m [38;5;115mHelp[0m: See https://github.com/rolldown/plugins/tree/main/packages/transform-imports for usage.
+#54 7.509 
+#54 10.22 ✓ 1097 modules transformed.
+#54 10.47 rendering chunks...
+#54 10.86 computing gzip size...
+#54 10.88 build/client/assets/geist-cyrillic-ext-wght-normal-DjL33-gN.woff2    7.42 kB
+#54 10.88 build/client/assets/geist-vietnamese-wght-normal-6IgcOCM7.woff2      8.00 kB
+#54 10.88 build/client/assets/inter-vietnamese-wght-normal-CBcvBZtf.woff2     10.25 kB
+#54 10.88 build/client/assets/inter-greek-ext-wght-normal-DlzME5K_.woff2      11.23 kB
+#54 10.88 build/client/assets/geist-cyrillic-wght-normal-BEAKL7Jp.woff2       15.08 kB
+#54 10.88 build/client/assets/geist-latin-ext-wght-normal-DC-KSUi6.woff2      16.51 kB
+#54 10.88 build/client/assets/inter-cyrillic-wght-normal-DqGufNeO.woff2       18.74 kB
+#54 10.88 build/client/assets/inter-greek-wght-normal-CkhJZR-_.woff2          18.99 kB
+#54 10.88 build/client/.vite/manifest.json                                    25.56 kB │ gzip:  2.64 kB
+#54 10.88 build/client/assets/inter-cyrillic-ext-wght-normal-BOeWTOD4.woff2   25.96 kB
+#54 10.88 build/client/assets/geist-latin-wght-normal-BgDaEnEv.woff2          29.40 kB
+#54 10.88 build/client/assets/inter-latin-wght-normal-Dx4kXJAl.woff2          48.25 kB
+#54 10.88 build/client/assets/inter-latin-ext-wght-normal-DO1Apj_S.woff2      85.06 kB
+#54 10.88 build/client/assets/global-CJZsbRZJ.css                            471.75 kB │ gzip: 69.48 kB
+#54 10.88 build/client/assets/record-DxS0EmMT.js                               0.11 kB │ gzip:  0.12 kB
+#54 10.88 build/client/assets/app-status-BQ6Kvm2b.js                           0.12 kB │ gzip:  0.12 kB
+#54 10.88 build/client/assets/browser-Brwa_wdh.js                              0.19 kB │ gzip:  0.17 kB
+#54 10.88 build/client/assets/analytics-ZZszCYUx.js                            0.20 kB │ gzip:  0.16 kB
+#54 10.88 build/client/assets/jsx-runtime-fBfwind-.js                          0.42 kB │ gzip:  0.29 kB
+#54 10.88 build/client/assets/oauth-popup-BiOCy5qH.js                          0.52 kB │ gzip:  0.35 kB
+#54 10.88 build/client/assets/createReactComponent-C-DRqPhY.js                 0.82 kB │ gzip:  0.45 kB
+#54 10.88 build/client/assets/optional-peer-BHoJSOIB.js                        1.24 kB │ gzip:  0.74 kB
+#54 10.88 build/client/assets/preload-helper-CZgWQFsJ.js                       1.25 kB │ gzip:  0.70 kB
+#54 10.88 build/client/assets/browser-tab-id-DyT7i05K.js                       1.76 kB │ gzip:  0.80 kB
+#54 10.88 build/client/assets/theme-family-ChLR5luz.js                         1.98 kB │ gzip:  0.77 kB
+#54 10.88 build/client/assets/use-change-version-DCOIQHet.js                   1.99 kB │ gzip:  0.77 kB
+#54 10.88 build/client/assets/use-poll-loop-_boKT7LN.js                        2.36 kB │ gzip:  1.15 kB
+#54 10.88 build/client/assets/shared-BgMVuCTI.js                               2.93 kB │ gzip:  1.25 kB
+#54 10.88 build/client/assets/react-dom-0ZK-Lw7i.js                            3.53 kB │ gzip:  1.33 kB
+#54 10.88 build/client/assets/entry.client--ssRHu_k.js                         4.14 kB │ gzip:  1.61 kB
+#54 10.88 build/client/assets/zh-CN-Dv4FTbf6.js                                4.69 kB │ gzip:  2.37 kB
+#54 10.88 build/client/assets/zh-TW-BvsT5q75.js                                4.78 kB │ gzip:  2.41 kB
+#54 10.88 build/client/assets/en-US-D-uzTsf1.js                                4.96 kB │ gzip:  2.01 kB
+#54 10.88 build/client/assets/es-ES-xXU52ZLp.js                                5.47 kB │ gzip:  2.24 kB
+#54 10.88 build/client/assets/pt-BR-eGhen29_.js                                5.51 kB │ gzip:  2.24 kB
+#54 10.88 build/client/assets/ko-KR-B_56uzJA.js                                5.59 kB │ gzip:  2.50 kB
+#54 10.88 build/client/assets/de-DE-BsoYe8Sg.js                                5.64 kB │ gzip:  2.35 kB
+#54 10.88 build/client/assets/fr-FR-BeF_BFUr.js                                5.71 kB │ gzip:  2.31 kB
+#54 10.88 build/client/assets/ja-JP-Dwq5QWcz.js                                6.21 kB │ gzip:  2.58 kB
+#54 10.88 build/client/assets/ar-SA-Dt0yv8WJ.js                                6.62 kB │ gzip:  2.56 kB
+#54 10.88 build/client/assets/ThemeFamilySync-TmBH5Eog.js                      7.13 kB │ gzip:  2.50 kB
+#54 10.88 build/client/assets/use-session-DUdQUu5i.js                          7.42 kB │ gzip:  3.06 kB
+#54 10.88 build/client/assets/react-B8IZ02wI.js                                8.16 kB │ gzip:  3.15 kB
+#54 10.88 build/client/assets/hi-IN-DmW-ZVyR.js                                9.20 kB │ gzip:  2.73 kB
+#54 10.88 build/client/assets/AgentRunAwareness-XB4Zym58.js                    9.74 kB │ gzip:  4.02 kB
+#54 10.88 build/client/assets/session-replay-endpoint-CmIj10vR.js              9.90 kB │ gzip:  3.83 kB
+#54 10.88 build/client/assets/IconChevronRight-DDKSUjDu.js                    11.33 kB │ gzip:  4.61 kB
+#54 10.88 build/client/assets/esm-CWqsxKDN.js                                 12.82 kB │ gzip:  4.43 kB
+#54 10.88 build/client/assets/use-action-DdioyyNk.js                          26.56 kB │ gzip:  9.93 kB
+#54 10.88 build/client/assets/useMutation-CGGjseJZ.js                         29.14 kB │ gzip:  8.95 kB
+#54 10.88 build/client/assets/IconCheck-BWYWMUiP.js                           32.70 kB │ gzip:  9.19 kB
+#54 10.88 build/client/assets/components-DqFEeiGY.js                          37.57 kB │ gzip: 12.99 kB
+#54 10.88 build/client/assets/dist-DwIlBpm0.js                                39.14 kB │ gzip: 13.39 kB
+#54 10.88 build/client/assets/webmcp-Csd2IEyR.js                              42.95 kB │ gzip: 13.25 kB
+#54 10.88 build/client/assets/session-replay-BvT79sOs.js                      49.88 kB │ gzip: 15.76 kB
+#54 10.88 build/client/assets/analytics-Bl7U7Oja.js                           58.18 kB │ gzip: 19.52 kB
+#54 10.88 build/client/assets/auth-client.js                                  63.55 kB │ gzip: 19.34 kB
+#54 10.88 build/client/assets/hooks-BskCFQ-3.js                               70.12 kB │ gzip: 23.25 kB
+#54 10.88 build/client/assets/FirstRunOnboarding-_jAhC-HN.js                  71.06 kB │ gzip: 19.70 kB
+#54 10.88 build/client/assets/api-path-BOOWTc3i.js                            75.60 kB │ gzip: 26.12 kB
+#54 10.88 build/client/assets/collapsible-BnCDDGsl.js                        120.61 kB │ gzip: 40.07 kB
+#54 10.88 build/client/assets/renderer-BG48RBbr.js                           137.54 kB │ gzip: 43.40 kB
+#54 10.88 build/client/assets/_index-CHa4AfHi.js                             174.49 kB │ gzip: 49.10 kB
+#54 10.88 build/client/assets/client-BXMKfmWK.js                             178.88 kB │ gzip: 56.48 kB
+#54 10.88 build/client/assets/i18n-G0C9VaZ4.js                               183.60 kB │ gzip: 62.36 kB
+#54 10.88 build/client/assets/root-B2S16EoZ.js                               255.06 kB │ gzip: 78.53 kB
+#54 10.88 
+#54 10.88 [33m[PLUGIN_TIMINGS] [0mYour build spent significant time in plugins. Here is a breakdown:
+#54 10.88   - react-router:virtual-modules (40%)
+#54 10.88   - react-router:dot-server (39%)
+#54 10.88   - react-router:inject-hmr-runtime (17%)
+#54 10.88   - react-router:hmr-runtime (3%)
+#54 10.88 See https://rolldown.rs/reference/InputOptions.checks#plugintimings for more details.
+#54 10.88 
+#54 10.88 ✓ built in 6.18s
+#54 10.88 vite v8.1.0 building ssr environment for production...
+#54 10.90 [2Ktransforming...[38;5;147m[LARGE_BARREL_MODULES] [0mnode_modules/.pnpm/@tabler+icons-react@3.44.0_react@19.2.7/node_modules/@tabler/icons-react/dist/esm/tabler-icons-react.mjs has 6149 re-exports. Eagerly resolving every entry can significantly slow down the build. Consider using `@rolldown/plugin-transform-imports` to rewrite imports at the source level so the barrel file is never loaded.
+#54 12.28  [38;5;240m │[0m 
+#54 12.28  [38;5;240m │[0m [38;5;115mHelp[0m: See https://github.com/rolldown/plugins/tree/main/packages/transform-imports for usage.
+#54 12.28 
+#54 13.81 ✓ 615 modules transformed.
+#54 13.98 rendering chunks...
+#54 14.05 
+#54 14.05 ✓ 13 assets cleaned from React Router server build.
+#54 14.05 build/client/assets/global-CJZsbRZJ.css
+#54 14.05 build/client/assets/inter-cyrillic-ext-wght-normal-BOeWTOD4.woff2
+#54 14.05 build/client/assets/inter-cyrillic-wght-normal-DqGufNeO.woff2
+#54 14.05 build/client/assets/inter-greek-ext-wght-normal-DlzME5K_.woff2
+#54 14.05 build/client/assets/inter-greek-wght-normal-CkhJZR-_.woff2
+#54 14.05 build/client/assets/inter-vietnamese-wght-normal-CBcvBZtf.woff2
+#54 14.05 build/client/assets/inter-latin-ext-wght-normal-DO1Apj_S.woff2
+#54 14.05 build/client/assets/inter-latin-wght-normal-Dx4kXJAl.woff2
+#54 14.05 build/client/assets/geist-cyrillic-ext-wght-normal-DjL33-gN.woff2
+#54 14.05 build/client/assets/geist-cyrillic-wght-normal-BEAKL7Jp.woff2
+#54 14.05 build/client/assets/geist-vietnamese-wght-normal-6IgcOCM7.woff2
+#54 14.05 build/client/assets/geist-latin-ext-wght-normal-DC-KSUi6.woff2
+#54 14.05 build/client/assets/geist-latin-wght-normal-BgDaEnEv.woff2
+#54 14.05 
+#54 14.06 computing gzip size...
+#54 14.07 build/server/.vite/manifest.json                                     7.39 kB │ gzip:   0.83 kB
+#54 14.07 build/server/assets/geist-cyrillic-ext-wght-normal-DjL33-gN.woff2    7.42 kB
+#54 14.07 build/server/assets/geist-vietnamese-wght-normal-6IgcOCM7.woff2      8.00 kB
+#54 14.07 build/server/assets/inter-vietnamese-wght-normal-CBcvBZtf.woff2     10.25 kB
+#54 14.07 build/server/assets/inter-greek-ext-wght-normal-DlzME5K_.woff2      11.23 kB
+#54 14.07 build/server/assets/geist-cyrillic-wght-normal-BEAKL7Jp.woff2       15.08 kB
+#54 14.07 build/server/assets/geist-latin-ext-wght-normal-DC-KSUi6.woff2      16.51 kB
+#54 14.07 build/server/assets/inter-cyrillic-wght-normal-DqGufNeO.woff2       18.74 kB
+#54 14.07 build/server/assets/inter-greek-wght-normal-CkhJZR-_.woff2          18.99 kB
+#54 14.07 build/server/assets/inter-cyrillic-ext-wght-normal-BOeWTOD4.woff2   25.96 kB
+#54 14.07 build/server/assets/geist-latin-wght-normal-BgDaEnEv.woff2          29.40 kB
+#54 14.07 build/server/assets/inter-latin-wght-normal-Dx4kXJAl.woff2          48.25 kB
+#54 14.07 build/server/assets/inter-latin-ext-wght-normal-DO1Apj_S.woff2      85.06 kB
+#54 14.07 build/server/assets/global-CJZsbRZJ.css                            471.75 kB │ gzip:  69.48 kB
+#54 14.07 build/server/assets/ThemeFamilySync-BMf4LQjC.js                      0.34 kB │ gzip:   0.23 kB
+#54 14.07 build/server/assets/AgentRunAwareness-DqHxItWt.js                   18.90 kB │ gzip:   5.92 kB
+#54 14.07 build/server/assets/FirstRunOnboarding-V5cps0oC.js                 121.99 kB │ gzip:  24.71 kB
+#54 14.07 build/server/assets/collapsible-D4vAgaMF.js                        332.87 kB │ gzip:  72.71 kB
+#54 14.07 build/server/index.js                                              741.08 kB │ gzip: 172.02 kB
+#54 14.07 
+#54 14.07 [33m[PLUGIN_TIMINGS] [0mYour build spent significant time in plugins. Here is a breakdown:
+#54 14.07   - react-router:virtual-modules (56%)
+#54 14.07   - react-router:dot-server (30%)
+#54 14.07   - react-router:hmr-runtime (7%)
+#54 14.07   - react-router:inject-hmr-runtime (6%)
+#54 14.07 See https://rolldown.rs/reference/InputOptions.checks#plugintimings for more details.
+#54 14.07 
+#54 14.07 ✓ built in 3.19s
+#54 14.73 [deploy] Building for node...
+#54 14.78 [deploy] Building for preset "node" via Nitro...
+#54 15.66 [nitro] ✔ Generated public .output/public
+#54 15.68 [deploy] Copied client assets to .output/public
+#54 15.77 [nitro] ℹ Building server (builder: rolldown, preset: node-server, compatibility date: 2026-12-24)
+#54 15.78 MISSING_CODE_SPLITTING_GROUP_DEBUG_NAME
+#54 15.79 `output.codeSplitting.groups[0].name` is a function. Set `output.codeSplitting.groups[0].debugName` so the bundler timing report can identify this group.
+#54 15.79 `output.codeSplitting.groups[1].name` is a function. Set `output.codeSplitting.groups[1].debugName` so the bundler timing report can identify this group.
+#54 15.79 MISSING_CODE_SPLITTING_GROUP_DEBUG_NAME
+#54 15.91 [h3] rules: compiler: preMerge could not be applied — falling back to plain compilation.
+#54 15.91   [h3] rules: preMerge: `/icon-*.svg` and `/agent-native-*.svg` partially overlap — the most specific match is ambiguous. Split the overlap into explicit rules or disable preMerge.
+#54 19.97 ℹ Tracing dependencies:
+#54 19.97 - node-pty (1.1.0)
+#54 19.99 ✔ Traced 1 dependencies (10 files) in 202ms.
+#54 19.99 ℹ Ensure your production environment matches the builder OS and architecture (linux-x64) to avoid native module issues.
+#54 25.15 MODULE_LEVEL_DIRECTIVE
+#54 25.15 node_modules/.pnpm/react-router@8.1.0_react-dom@19.2.7_react@19.2.7__react@19.2.7/node_modules/react-router/dist/production/index.js (11:0) [33m[MODULE_LEVEL_DIRECTIVE] [0mThe semantics of the module level directive "use client" in "node_modules/.pnpm/react-router@8.1.0_react-dom@19.2.7_react@19.2.7__react@19.2.7/node_modules/react-router/dist/production/index.js" may not be preserved when bundling.
+#54 25.15     [38;5;246m╭[0m[38;5;246m─[0m[38;5;246m[[0m node_modules/.pnpm/react-router@8.1.0_react-dom@19.2.7_react@19.2.7__react@19.2.7/node_modules/react-router/dist/production/index.js:11:1 [38;5;246m][0m
+#54 25.15     [38;5;246m│[0m
+#54 25.15  [38;5;246m11 │[0m "use client";
+#54 25.15  [38;5;240m   │[0m ──────┬──────  
+#54 25.15  [38;5;240m   │[0m       ╰──────── module level directive may not be preserved
+#54 25.15  [38;5;240m   │[0m 
+#54 25.15  [38;5;240m   │[0m [38;5;115mHelp[0m: For more information, see https://rolldown.rs/in-depth/directives#other-directives
+#54 25.15 [38;5;246m────╯[0m
+#54 25.15 
+#54 25.15 MODULE_LEVEL_DIRECTIVE
+#54 25.15 MODULE_LEVEL_DIRECTIVE
+#54 25.15 MODULE_LEVEL_DIRECTIVE
+#54 25.15 node_modules/.pnpm/@tanstack+react-query@5.101.2_react@19.2.7/node_modules/@tanstack/react-query/build/modern/useIsFetching.js (1:0) [33m[MODULE_LEVEL_DIRECTIVE] [0mThe semantics of the module level directive "use client" in "node_modules/.pnpm/@tanstack+react-query@5.101.2_react@19.2.7/node_modules/@tanstack/react-query/build/modern/useIsFetching.js" may not be preserved when bundling.
+#54 25.15    [38;5;246m╭[0m[38;5;246m─[0m[38;5;246m[[0m node_modules/.pnpm/@tanstack+react-query@5.101.2_react@19.2.7/node_modules/@tanstack/react-query/build/modern/useIsFetching.js:1:1 [38;5;246m][0m
+#54 25.15    [38;5;246m│[0m
+#54 25.15  [38;5;246m1 │[0m "use client";
+#54 25.15  [38;5;240m  │[0m ──────┬──────  
+#54 25.15  [38;5;240m  │[0m       ╰──────── module level directive may not be preserved
+#54 25.15  [38;5;240m  │[0m 
+#54 25.15  [38;5;240m  │[0m [38;5;115mHelp[0m: For more information, see https://rolldown.rs/in-depth/directives#other-directives
+#54 25.15 [38;5;246m───╯[0m
+#54 25.15 
+#54 25.15 node_modules/.pnpm/@tanstack+react-query@5.101.2_react@19.2.7/node_modules/@tanstack/react-query/build/modern/useMutationState.js (1:0) [33m[MODULE_LEVEL_DIRECTIVE] [0mThe semantics of the module level directive "use client" in "node_modules/.pnpm/@tanstack+react-query@5.101.2_react@19.2.7/node_modules/@tanstack/react-query/build/modern/useMutationState.js" may not be preserved when bundling.
+#54 25.15    [38;5;246m╭[0m[38;5;246m─[0m[38;5;246m[[0m node_modules/.pnpm/@tanstack+react-query@5.101.2_react@19.2.7/node_modules/@tanstack/react-query/build/modern/useMutationState.js:1:1 [38;5;246m][0m
+#54 25.15    [38;5;246m│[0m
+#54 25.15  [38;5;246m1 │[0m "use client";
+#54 25.15  [38;5;240m  │[0m ──────┬──────  
+#54 25.15  [38;5;240m  │[0m       ╰──────── module level directive may not be preserved
+#54 25.15  [38;5;240m  │[0m 
+#54 25.15  [38;5;240m  │[0m [38;5;115mHelp[0m: For more information, see https://rolldown.rs/in-depth/directives#other-directives
+#54 25.15 [38;5;246m───╯[0m
+#54 25.15 
+#54 25.15 node_modules/.pnpm/@tanstack+react-query@5.101.2_react@19.2.7/node_modules/@tanstack/react-query/build/modern/QueryErrorResetBoundary.js (1:0) [33m[MODULE_LEVEL_DIRECTIVE] [0mThe semantics of the module level directive "use client" in "node_modules/.pnpm/@tanstack+react-query@5.101.2_react@19.2.7/node_modules/@tanstack/react-query/build/modern/QueryErrorResetBoundary.js" may not be preserved when bundling.
+#54 25.15    [38;5;246m╭[0m[38;5;246m─[0m[38;5;246m[[0m node_modules/.pnpm/@tanstack+react-query@5.101.2_react@19.2.7/node_modules/@tanstack/react-query/build/modern/QueryErrorResetBoundary.js:1:1 [38;5;246m][0m
+#54 25.15    [38;5;246m│[0m
+#54 25.15  [38;5;246m1 │[0m "use client";
+#54 25.15  [38;5;240m  │[0m ──────┬──────  
+#54 25.15  [38;5;240m  │[0m       ╰──────── module level directive may not be preserved
+#54 25.15  [38;5;240m  │[0m 
+#54 25.15  [38;5;240m  │[0m [38;5;115mHelp[0m: For more information, see https://rolldown.rs/in-depth/directives#other-directives
+#54 25.15 [38;5;246m───╯[0m
+#54 25.15 
+#54 25.15 MODULE_LEVEL_DIRECTIVE
+#54 25.15 node_modules/.pnpm/@tanstack+react-query@5.101.2_react@19.2.7/node_modules/@tanstack/react-query/build/modern/IsRestoringProvider.js (1:0) [33m[MODULE_LEVEL_DIRECTIVE] [0mThe semantics of the module level directive "use client" in "node_modules/.pnpm/@tanstack+react-query@5.101.2_react@19.2.7/node_modules/@tanstack/react-query/build/modern/IsRestoringProvider.js" may not be preserved when bundling.
+#54 25.15    [38;5;246m╭[0m[38;5;246m─[0m[38;5;246m[[0m node_modules/.pnpm/@tanstack+react-query@5.101.2_react@19.2.7/node_modules/@tanstack/react-query/build/modern/IsRestoringProvider.js:1:1 [38;5;246m][0m
+#54 25.15    [38;5;246m│[0m
+#54 25.15  [38;5;246m1 │[0m "use client";
+#54 25.15  [38;5;240m  │[0m ──────┬──────  
+#54 25.15  [38;5;240m  │[0m       ╰──────── module level directive may not be preserved
+#54 25.15  [38;5;240m  │[0m 
+#54 25.15  [38;5;240m  │[0m [38;5;115mHelp[0m: For more information, see https://rolldown.rs/in-depth/directives#other-directives
+#54 25.15 [38;5;246m───╯[0m
+#54 25.15 
+#54 25.15 MODULE_LEVEL_DIRECTIVE
+#54 25.15 node_modules/.pnpm/@tanstack+react-query@5.101.2_react@19.2.7/node_modules/@tanstack/react-query/build/modern/useMutation.js (1:0) [33m[MODULE_LEVEL_DIRECTIVE] [0mThe semantics of the module level directive "use client" in "node_modules/.pnpm/@tanstack+react-query@5.101.2_react@19.2.7/node_modules/@tanstack/react-query/build/modern/useMutation.js" may not be preserved when bundling.
+#54 25.15    [38;5;246m╭[0m[38;5;246m─[0m[38;5;246m[[0m node_modules/.pnpm/@tanstack+react-query@5.101.2_react@19.2.7/node_modules/@tanstack/react-query/build/modern/useMutation.js:1:1 [38;5;246m][0m
+#54 25.15    [38;5;246m│[0m
+#54 25.15  [38;5;246m1 │[0m "use client";
+#54 25.15  [38;5;240m  │[0m ──────┬──────  
+#54 25.15  [38;5;240m  │[0m       ╰──────── module level directive may not be preserved
+#54 25.15  [38;5;240m  │[0m 
+#54 25.15  [38;5;240m  │[0m [38;5;115mHelp[0m: For more information, see https://rolldown.rs/in-depth/directives#other-directives
+#54 25.15 [38;5;246m───╯[0m
+#54 25.15 
+#54 25.15 node_modules/.pnpm/@tanstack+react-query@5.101.2_react@19.2.7/node_modules/@tanstack/react-query/build/modern/HydrationBoundary.js (1:0) [33m[MODULE_LEVEL_DIRECTIVE] [0mThe semantics of the module level directive "use client" in "node_modules/.pnpm/@tanstack+react-query@5.101.2_react@19.2.7/node_modules/@tanstack/react-query/build/modern/HydrationBoundary.js" may not be preserved when bundling.
+#54 25.15    [38;5;246m╭[0m[38;5;246m─[0m[38;5;246m[[0m node_modules/.pnpm/@tanstack+react-query@5.101.2_react@19.2.7/node_modules/@tanstack/react-query/build/modern/HydrationBoundary.js:1:1 [38;5;246m][0m
+#54 25.15    [38;5;246m│[0m
+#54 25.15  [38;5;246m1 │[0m "use client";
+#54 25.15  [38;5;240m  │[0m ──────┬──────  
+#54 25.15  [38;5;240m  │[0m       ╰──────── module level directive may not be preserved
+#54 25.15  [38;5;240m  │[0m 
+#54 25.15  [38;5;240m  │[0m [38;5;115mHelp[0m: For more information, see https://rolldown.rs/in-depth/directives#other-directives
+#54 25.15 [38;5;246m───╯[0m
+#54 25.15 
+#54 25.16 node_modules/.pnpm/@tanstack+react-query@5.101.2_react@19.2.7/node_modules/@tanstack/react-query/build/modern/useInfiniteQuery.js (1:0) [33m[MODULE_LEVEL_DIRECTIVE] [0mThe semantics of the module level directive "use client" in "node_modules/.pnpm/@tanstack+react-query@5.101.2_react@19.2.7/node_modules/@tanstack/react-query/build/modern/useInfiniteQuery.js" may not be preserved when bundling.
+#54 25.16    [38;5;246m╭[0m[38;5;246m─[0m[38;5;246m[[0m node_modules/.pnpm/@tanstack+react-query@5.101.2_react@19.2.7/node_modules/@tanstack/react-query/build/modern/useInfiniteQuery.js:1:1 [38;5;246m][0m
+#54 25.16    [38;5;246m│[0m
+#54 25.16  [38;5;246m1 │[0m "use client";
+#54 25.16  [38;5;240m  │[0m ──────┬──────  
+#54 25.16  [38;5;240m  │[0m       ╰──────── module level directive may not be preserved
+#54 25.16  [38;5;240m  │[0m 
+#54 25.16  [38;5;240m  │[0m [38;5;115mHelp[0m: For more information, see https://rolldown.rs/in-depth/directives#other-directives
+#54 25.16 [38;5;246m───╯[0m
+#54 25.16 
+#54 25.16 node_modules/.pnpm/@tanstack+react-query@5.101.2_react@19.2.7/node_modules/@tanstack/react-query/build/modern/useSuspenseInfiniteQuery.js (1:0) [33m[MODULE_LEVEL_DIRECTIVE] [0mThe semantics of the module level directive "use client" in "node_modules/.pnpm/@tanstack+react-query@5.101.2_react@19.2.7/node_modules/@tanstack/react-query/build/modern/useSuspenseInfiniteQuery.js" may not be preserved when bundling.
+#54 25.16    [38;5;246m╭[0m[38;5;246m─[0m[38;5;246m[[0m node_modules/.pnpm/@tanstack+react-query@5.101.2_react@19.2.7/node_modules/@tanstack/react-query/build/modern/useSuspenseInfiniteQuery.js:1:1 [38;5;246m][0m
+#54 25.16    [38;5;246m│[0m
+#54 25.16  [38;5;246m1 │[0m "use client";
+#54 25.16  [38;5;240m  │[0m ──────┬──────  
+#54 25.16  [38;5;240m  │[0m       ╰──────── module level directive may not be preserved
+#54 25.16  [38;5;240m  │[0m 
+#54 25.16  [38;5;240m  │[0m [38;5;115mHelp[0m: For more information, see https://rolldown.rs/in-depth/directives#other-directives
+#54 25.16 [38;5;246m───╯[0m
+#54 25.16 
+#54 25.16 node_modules/.pnpm/@tanstack+react-query@5.101.2_react@19.2.7/node_modules/@tanstack/react-query/build/modern/useSuspenseQueries.js (1:0) [33m[MODULE_LEVEL_DIRECTIVE] [0mThe semantics of the module level directive "use client" in "node_modules/.pnpm/@tanstack+react-query@5.101.2_react@19.2.7/node_modules/@tanstack/react-query/build/modern/useSuspenseQueries.js" may not be preserved when bundling.
+#54 25.16    [38;5;246m╭[0m[38;5;246m─[0m[38;5;246m[[0m node_modules/.pnpm/@tanstack+react-query@5.101.2_react@19.2.7/node_modules/@tanstack/react-query/build/modern/useSuspenseQueries.js:1:1 [38;5;246m][0m
+#54 25.16    [38;5;246m│[0m
+#54 25.16  [38;5;246m1 │[0m "use client";
+#54 25.16  [38;5;240m  │[0m ──────┬──────  
+#54 25.16  [38;5;240m  │[0m       ╰──────── module level directive may not be preserved
+#54 25.16  [38;5;240m  │[0m 
+#54 25.16  [38;5;240m  │[0m [38;5;115mHelp[0m: For more information, see https://rolldown.rs/in-depth/directives#other-directives
+#54 25.16 [38;5;246m───╯[0m
+#54 25.16 
+#54 25.16 node_modules/.pnpm/@tanstack+react-query@5.101.2_react@19.2.7/node_modules/@tanstack/react-query/build/modern/useSuspenseQuery.js (1:0) [33m[MODULE_LEVEL_DIRECTIVE] [0mThe semantics of the module level directive "use client" in "node_modules/.pnpm/@tanstack+react-query@5.101.2_react@19.2.7/node_modules/@tanstack/react-query/build/modern/useSuspenseQuery.js" may not be preserved when bundling.
+#54 25.16    [38;5;246m╭[0m[38;5;246m─[0m[38;5;246m[[0m node_modules/.pnpm/@tanstack+react-query@5.101.2_react@19.2.7/node_modules/@tanstack/react-query/build/modern/useSuspenseQuery.js:1:1 [38;5;246m][0m
+#54 25.16    [38;5;246m│[0m
+#54 25.16  [38;5;246m1 │[0m "use client";
+#54 25.16  [38;5;240m  │[0m ──────┬──────  
+#54 25.16  [38;5;240m  │[0m       ╰──────── module level directive may not be preserved
+#54 25.16  [38;5;240m  │[0m 
+#54 25.16  [38;5;240m  │[0m [38;5;115mHelp[0m: For more information, see https://rolldown.rs/in-depth/directives#other-directives
+#54 25.16 [38;5;246m───╯[0m
+#54 25.16 
+#54 25.16 node_modules/.pnpm/@tanstack+react-query@5.101.2_react@19.2.7/node_modules/@tanstack/react-query/build/modern/useQueries.js (1:0) [33m[MODULE_LEVEL_DIRECTIVE] [0mThe semantics of the module level directive "use client" in "node_modules/.pnpm/@tanstack+react-query@5.101.2_react@19.2.7/node_modules/@tanstack/react-query/build/modern/useQueries.js" may not be preserved when bundling.
+#54 25.16    [38;5;246m╭[0m[38;5;246m─[0m[38;5;246m[[0m node_modules/.pnpm/@tanstack+react-query@5.101.2_react@19.2.7/node_modules/@tanstack/react-query/build/modern/useQueries.js:1:1 [38;5;246m][0m
+#54 25.16    [38;5;246m│[0m
+#54 25.16  [38;5;246m1 │[0m "use client";
+#54 25.16  [38;5;240m  │[0m ──────┬──────  
+#54 25.16  [38;5;240m  │[0m       ╰──────── module level directive may not be preserved
+#54 25.16  [38;5;240m  │[0m 
+#54 25.16  [38;5;240m  │[0m [38;5;115mHelp[0m: For more information, see https://rolldown.rs/in-depth/directives#other-directives
+#54 25.16 [38;5;246m───╯[0m
+#54 25.16 
+#54 25.16 node_modules/.pnpm/@tanstack+react-query@5.101.2_react@19.2.7/node_modules/@tanstack/react-query/build/modern/useQuery.js (1:0) [33m[MODULE_LEVEL_DIRECTIVE] [0mThe semantics of the module level directive "use client" in "node_modules/.pnpm/@tanstack+react-query@5.101.2_react@19.2.7/node_modules/@tanstack/react-query/build/modern/useQuery.js" may not be preserved when bundling.
+#54 25.16    [38;5;246m╭[0m[38;5;246m─[0m[38;5;246m[[0m node_modules/.pnpm/@tanstack+react-query@5.101.2_react@19.2.7/node_modules/@tanstack/react-query/build/modern/useQuery.js:1:1 [38;5;246m][0m
+#54 25.16    [38;5;246m│[0m
+#54 25.16  [38;5;246m1 │[0m "use client";
+#54 25.16  [38;5;240m  │[0m ──────┬──────  
+#54 25.16  [38;5;240m  │[0m       ╰──────── module level directive may not be preserved
+#54 25.16  [38;5;240m  │[0m 
+#54 25.16  [38;5;240m  │[0m [38;5;115mHelp[0m: For more information, see https://rolldown.rs/in-depth/directives#other-directives
+#54 25.16 [38;5;246m───╯[0m
+#54 25.16 
+#54 25.16 node_modules/.pnpm/@tanstack+react-query@5.101.2_react@19.2.7/node_modules/@tanstack/react-query/build/modern/QueryClientProvider.js (1:0) [33m[MODULE_LEVEL_DIRECTIVE] [0mThe semantics of the module level directive "use client" in "node_modules/.pnpm/@tanstack+react-query@5.101.2_react@19.2.7/node_modules/@tanstack/react-query/build/modern/QueryClientProvider.js" may not be preserved when bundling.
+#54 25.16    [38;5;246m╭[0m[38;5;246m─[0m[38;5;246m[[0m node_modules/.pnpm/@tanstack+react-query@5.101.2_react@19.2.7/node_modules/@tanstack/react-query/build/modern/QueryClientProvider.js:1:1 [38;5;246m][0m
+#54 25.16    [38;5;246m│[0m
+#54 25.16  [38;5;246m1 │[0m "use client";
+#54 25.16  [38;5;240m  │[0m ──────┬──────  
+#54 25.16  [38;5;240m  │[0m       ╰──────── module level directive may not be preserved
+#54 25.16  [38;5;240m  │[0m 
+#54 25.16  [38;5;240m  │[0m [38;5;115mHelp[0m: For more information, see https://rolldown.rs/in-depth/directives#other-directives
+#54 25.16 [38;5;246m───╯[0m
+#54 25.16 
+#54 25.16 node_modules/.pnpm/@tanstack+react-query@5.101.2_react@19.2.7/node_modules/@tanstack/react-query/build/modern/useBaseQuery.js (1:0) [33m[MODULE_LEVEL_DIRECTIVE] [0mThe semantics of the module level directive "use client" in "node_modules/.pnpm/@tanstack+react-query@5.101.2_react@19.2.7/node_modules/@tanstack/react-query/build/modern/useBaseQuery.js" may not be preserved when bundling.
+#54 25.16    [38;5;246m╭[0m[38;5;246m─[0m[38;5;246m[[0m node_modules/.pnpm/@tanstack+react-query@5.101.2_react@19.2.7/node_modules/@tanstack/react-query/build/modern/useBaseQuery.js:1:1 [38;5;246m][0m
+#54 25.16    [38;5;246m│[0m
+#54 25.16  [38;5;246m1 │[0m "use client";
+#54 25.16  [38;5;240m  │[0m ──────┬──────  
+#54 25.16  [38;5;240m  │[0m       ╰──────── module level directive may not be preserved
+#54 25.16  [38;5;240m  │[0m 
+#54 25.16  [38;5;240m  │[0m [38;5;115mHelp[0m: For more information, see https://rolldown.rs/in-depth/directives#other-directives
+#54 25.16 [38;5;246m───╯[0m
+#54 25.16 
+#54 25.16 node_modules/.pnpm/@tanstack+react-query@5.101.2_react@19.2.7/node_modules/@tanstack/react-query/build/modern/errorBoundaryUtils.js (1:0) [33m[MODULE_LEVEL_DIRECTIVE] [0mThe semantics of the module level directive "use client" in "node_modules/.pnpm/@tanstack+react-query@5.101.2_react@19.2.7/node_modules/@tanstack/react-query/build/modern/errorBoundaryUtils.js" may not be preserved when bundling.
+#54 25.16    [38;5;246m╭[0m[38;5;246m─[0m[38;5;246m[[0m node_modules/.pnpm/@tanstack+react-query@5.101.2_react@19.2.7/node_modules/@tanstack/react-query/build/modern/errorBoundaryUtils.js:1:1 [38;5;246m][0m
+#54 25.16    [38;5;246m│[0m
+#54 25.16  [38;5;246m1 │[0m "use client";
+#54 25.16  [38;5;240m  │[0m ──────┬──────  
+#54 25.16  [38;5;240m  │[0m       ╰──────── module level directive may not be preserved
+#54 25.16  [38;5;240m  │[0m 
+#54 25.16  [38;5;240m  │[0m [38;5;115mHelp[0m: For more information, see https://rolldown.rs/in-depth/directives#other-directives
+#54 25.16 [38;5;246m───╯[0m
+#54 25.16 
+#54 25.16 MODULE_LEVEL_DIRECTIVE
+#54 25.16 MODULE_LEVEL_DIRECTIVE
+#54 25.16 MODULE_LEVEL_DIRECTIVE
+#54 25.16 MODULE_LEVEL_DIRECTIVE
+#54 25.16 MODULE_LEVEL_DIRECTIVE
+#54 25.16 MODULE_LEVEL_DIRECTIVE
+#54 25.16 MODULE_LEVEL_DIRECTIVE
+#54 25.16 MODULE_LEVEL_DIRECTIVE
+#54 25.16 MODULE_LEVEL_DIRECTIVE
+#54 25.16 MODULE_LEVEL_DIRECTIVE
+#54 25.16 ℹ Generated .output/nitro.json
+#54 25.16 [nitro] ✔ Server built in 9395ms
+#54 26.00   ├─ .output/server/_...page_.get.mjs (134 B) (131 B gzip)
+#54 26.00   ├─ .output/server/_chunks/agent-native-core.mjs (12.8 MB) (4.32 MB gzip)
+#54 26.00   ├─ .output/server/_chunks/AgentRunAwareness-DqHxItWt.mjs (8.44 kB) (3.51 kB gzip)
+#54 26.00   ├─ .output/server/_chunks/collapsible-D4vAgaMF.mjs (143 kB) (44.8 kB gzip)
+#54 26.00   ├─ .output/server/_chunks/FirstRunOnboarding-V5cps0oC.mjs (63.7 kB) (16.8 kB gzip)
+#54 26.00   ├─ .output/server/_chunks/server.mjs (404 kB) (113 kB gzip)
+#54 26.00   ├─ .output/server/_chunks/ThemeFamilySync-BMf4LQjC.mjs (107 B) (117 B gzip)
+#54 26.00   ├─ .output/server/_libs/@agent-native/otel+[...].mjs (342 kB) (77.2 kB gzip)
+#54 26.00   ├─ .output/server/_libs/@ai-sdk/anthropic+[...].mjs (184 kB) (42.7 kB gzip)
+#54 26.00   ├─ .output/server/_libs/@ai-sdk/gateway+[...].mjs (84.4 kB) (23.7 kB gzip)
+#54 26.00   ├─ .output/server/_libs/@clack/core+[...].mjs (29.2 kB) (9.6 kB gzip)
+#54 26.00   ├─ .output/server/_libs/@modelcontextprotocol/client+[...].mjs (9.53 kB) (3.77 kB gzip)
+#54 26.00   ├─ .output/server/_libs/ai-sdk__cohere.mjs (13.5 kB) (4.55 kB gzip)
+#54 26.00   ├─ .output/server/_libs/ai-sdk__google.mjs (98.8 kB) (26.3 kB gzip)
+#54 26.00   ├─ .output/server/_libs/ai-sdk__groq.mjs (13.8 kB) (4.63 kB gzip)
+#54 26.00   ├─ .output/server/_libs/ai-sdk__mistral.mjs (14.2 kB) (4.79 kB gzip)
+#54 26.00   ├─ .output/server/_libs/ai-sdk__openai.mjs (111 kB) (25.4 kB gzip)
+#54 26.00   ├─ .output/server/_libs/ai-sdk-ollama+[...].mjs (393 kB) (89.3 kB gzip)
+#54 26.00   ├─ .output/server/_libs/ai.mjs (200 kB) (47.8 kB gzip)
+#54 26.00   ├─ .output/server/_libs/anthropic-ai__sdk.mjs (83.7 kB) (20.8 kB gzip)
+#54 26.00   ├─ .output/server/_libs/better-auth__drizzle-adapter.mjs (14.7 kB) (4.3 kB gzip)
+#54 26.00   ├─ .output/server/_libs/better-auth__kysely-adapter.mjs (6.69 kB) (1.94 kB gzip)
+#54 26.00   ├─ .output/server/_libs/better-auth__memory-adapter.mjs (5.72 kB) (2.17 kB gzip)
+#54 26.00   ├─ .output/server/_libs/better-auth.mjs (627 B) (301 B gzip)
+#54 26.00   ├─ .output/server/_libs/clack__prompts.mjs (30.7 kB) (9.28 kB gzip)
+#54 26.00   ├─ .output/server/_libs/drizzle-orm+postgres.mjs (46.2 kB) (16.7 kB gzip)
+#54 26.00   ├─ .output/server/_libs/h3.mjs (5.25 kB) (2.41 kB gzip)
+#54 26.00   ├─ .output/server/_libs/hookable.mjs (628 B) (358 B gzip)
+#54 26.00   ├─ .output/server/_libs/jiti.mjs (180 kB) (57.3 kB gzip)
+#54 26.00   ├─ .output/server/_libs/linkedom.mjs (177 kB) (62.2 kB gzip)
+#54 26.00   ├─ .output/server/_libs/mixmark-io__domino.mjs (231 kB) (62.7 kB gzip)
+#54 26.00   ├─ .output/server/_libs/modelcontextprotocol__server.mjs (318 kB) (81.4 kB gzip)
+#54 26.00   ├─ .output/server/_libs/mozilla__readability.mjs (33.8 kB) (11.2 kB gzip)
+#54 26.00   ├─ .output/server/_libs/neondatabase__serverless.mjs (142 kB) (44.3 kB gzip)
+#54 26.00   ├─ .output/server/_libs/openrouter__ai-sdk-provider.mjs (76.6 kB) (20.7 kB gzip)
+#54 26.00   ├─ .output/server/_libs/opentelemetry__resources.mjs (4.62 kB) (1 kB gzip)
+#54 26.00   ├─ .output/server/_libs/prettier.mjs (926 kB) (259 kB gzip)
+#54 26.00   ├─ .output/server/_libs/react-dom.mjs (515 kB) (154 kB gzip)
+#54 26.00   ├─ .output/server/_libs/react-router.mjs (19.2 kB) (6.79 kB gzip)
+#54 26.00   ├─ .output/server/_libs/run.mjs (2.98 MB) (1 MB gzip)
+#54 26.00   ├─ .output/server/_libs/turndown.mjs (10.6 kB) (4.09 kB gzip)
+#54 26.00   ├─ .output/server/_libs/ufo.mjs (1.05 kB) (512 B gzip)
+#54 26.00   ├─ .output/server/_libs/vercel__oidc.mjs (1.36 kB) (730 B gzip)
+#54 26.00   ├─ .output/server/_libs/ws.mjs (47 kB) (13.4 kB gzip)
+#54 26.00   ├─ .output/server/_routes/index.mjs (42 B) (62 B gzip)
+#54 26.00   ├─ .output/server/_runtime.mjs (840 B) (503 B gzip)
+#54 26.00   ├─ .output/server/_virtual/virtual_agents-bundle.mjs (369 kB) (123 kB gzip)
+#54 26.00   ├─ .output/server/index.mjs (70.5 kB) (17.4 kB gzip)
+#54 26.00   └─ .output/server/package.json (145 B) (120 B gzip)
+#54 26.00 Σ Total size: 22.8 MB (7.59 MB gzip)
+#54 26.00 [nitro] ✔ You can preview this build using npx nitro preview
+#54 26.57 [deploy] Nitro build complete for preset "node".
+#54 26.70 
+#54 26.70 Build complete.
+#54 DONE 26.9s
+
+#56 [customer-web runner 3/3] COPY --from=build --chown=node:node /app/.output ./.output
+#56 DONE 0.2s
+
+#57 [customer-web] exporting to image
+#57 exporting layers
+#57 exporting layers 1.6s done
+#57 exporting manifest sha256:462af8d2cae2268759146c989693d490d0f8d76568bd3b99b9346a6170bb0489 0.0s done
+#57 exporting config sha256:dfe67501523efbb45741ed641628cc2ef8820e361e7255e1e26d442eb16f423d 0.0s done
+#57 exporting attestation manifest sha256:16f0ed433101419e54ab405a1c5a8ef17f14999955d99fd99456f34130c8c53d 0.0s done
+#57 exporting manifest list sha256:90a0fbbc4f0c4ba62bd1aea4c7e71ac0567a93e796e217d8de1a1c3885482e70 0.0s done
+#57 naming to docker.io/library/dant-customer-web:latest
+#57 naming to docker.io/library/dant-customer-web:latest done
+#57 unpacking to docker.io/library/dant-customer-web:latest
+#57 unpacking to docker.io/library/dant-customer-web:latest 0.2s done
+#57 DONE 2.0s
+
+#58 [customer-web] resolving provenance for metadata file
+#58 DONE 0.0s
+
+#59 [gateway internal] load build definition from Dockerfile
+#59 transferring dockerfile: 480B done
+#59 DONE 0.0s
+
+#25 [gateway internal] load metadata for docker.io/library/node:24-bookworm-slim
+#25 DONE 2.3s
+
+#60 [gateway internal] load metadata for docker.io/library/nginx:alpine-otel
+#60 DONE 2.0s
+
+#61 [gateway internal] load .dockerignore
+#61 transferring context: 58B done
+#61 DONE 0.0s
+
+#27 [gateway assets 1/4] FROM docker.io/library/node:24-bookworm-slim@sha256:57701ab7c5e907b8a28c043c4ae5dad66156fc2016bc05602f07d688cf2c0202
+#27 resolve docker.io/library/node:24-bookworm-slim@sha256:57701ab7c5e907b8a28c043c4ae5dad66156fc2016bc05602f07d688cf2c0202 0.0s done
+#27 DONE 0.2s
+
+#62 [gateway internal] load build context
+#62 transferring context: 90.29kB done
+#62 DONE 0.0s
+
+#29 [gateway assets 2/4] WORKDIR /app
+#29 CACHED
+
+#63 [gateway assets 3/4] COPY package*.json ./
+#63 DONE 0.1s
+
+#64 [gateway stage-1 1/6] FROM docker.io/library/nginx:alpine-otel@sha256:35e1d3ff886c5dc5cf98478b6eb42dcd1ad029036f9e74557a0a425db131d6a0
+#64 resolve docker.io/library/nginx:alpine-otel@sha256:35e1d3ff886c5dc5cf98478b6eb42dcd1ad029036f9e74557a0a425db131d6a0 0.0s done
+#64 DONE 0.3s
+
+#65 [gateway assets 4/4] RUN npm ci --omit=dev
+#65 ...
+
+#66 [gateway stage-1 2/6] RUN sed -i '1iload_module modules/ngx_otel_module.so;' /etc/nginx/nginx.conf
+#66 DONE 0.3s
+
+#67 [gateway stage-1 3/6] COPY default.conf /etc/nginx/conf.d/default.conf
+#67 DONE 0.1s
+
+#65 [gateway assets 4/4] RUN npm ci --omit=dev
+#65 2.301 
+#65 2.301 added 2 packages, and audited 3 packages in 2s
+#65 2.302 
+#65 2.302 found 0 vulnerabilities
+#65 2.304 npm warn install-scripts 1 package has install scripts not yet covered by allowScripts:
+#65 2.304 npm warn install-scripts   @scarf/scarf@1.4.0 (postinstall: node ./report.js)
+#65 2.304 npm warn install-scripts
+#65 2.304 npm warn install-scripts Run `npm install-scripts ls` to review, or `npm install-scripts approve <pkg>` to allow.
+#65 2.306 npm notice
+#65 2.306 npm notice New major version of npm available! 11.21.3 -> 12.2.3
+#65 2.306 npm notice Changelog: https://github.com/npm/cli/releases/tag/v12.2.3
+#65 2.306 npm notice To update run: npm install -g npm@12.2.3
+#65 2.306 npm notice
+#65 DONE 2.4s
+
+#68 [gateway stage-1 4/6] COPY --from=assets /app/node_modules/swagger-ui-dist/ /usr/share/nginx/html/api/docs/
+#68 DONE 0.1s
+
+#69 [gateway stage-1 5/6] COPY index.html /usr/share/nginx/html/api/docs/index.html
+#69 DONE 0.0s
+
+#70 [gateway stage-1 6/6] COPY openapi.json /usr/share/nginx/html/api/docs-json
+#70 DONE 0.0s
+
+#71 [gateway] exporting to image
+#71 exporting layers
+#71 exporting layers 1.0s done
+#71 exporting manifest sha256:7e39e74dbf70eb9feed01e9a4d675cee62bd08b1770a4b89004683061e8f0c99 0.0s done
+#71 exporting config sha256:c076bb6a3d092d6a9e308b0f0efe6a8f66f91d697b39e10d339dd6faf6f49005 0.0s done
+#71 exporting attestation manifest sha256:d6f5e3c1a824b556eb3f0c0baba6d85b868574353d9fc4f9514e5027ee547750 0.0s done
+#71 exporting manifest list sha256:168ef2b3b97acb4edbcc8f3d790aa4812039e802b176ed3e5cdb84d735b4dde0 0.0s done
+#71 naming to docker.io/library/dant-gateway:latest
+#71 naming to docker.io/library/dant-gateway:latest done
+#71 unpacking to docker.io/library/dant-gateway:latest
+#71 unpacking to docker.io/library/dant-gateway:latest 0.2s done
+#71 DONE 1.4s
+
+#72 [gateway] resolving provenance for metadata file
+#72 DONE 0.0s
+
+#73 [identity internal] load build definition from Dockerfile
+#73 transferring dockerfile: 414B done
+#73 DONE 0.0s
+
+#25 [identity internal] load metadata for docker.io/library/node:24-bookworm-slim
+#25 DONE 2.8s
+
+#74 [identity internal] load .dockerignore
+#74 transferring context: 124B done
+#74 DONE 0.0s
+
+#27 [identity build 1/7] FROM docker.io/library/node:24-bookworm-slim@sha256:57701ab7c5e907b8a28c043c4ae5dad66156fc2016bc05602f07d688cf2c0202
+#27 resolve docker.io/library/node:24-bookworm-slim@sha256:57701ab7c5e907b8a28c043c4ae5dad66156fc2016bc05602f07d688cf2c0202 0.0s done
+#27 DONE 0.3s
+
+#75 [identity internal] load build context
+#75 transferring context: 715.74kB 0.0s done
+#75 DONE 0.1s
+
+#29 [identity build 2/7] WORKDIR /app
+#29 CACHED
+
+#76 [identity build 3/7] COPY package*.json ./
+#76 DONE 0.1s
+
+#77 [identity build 4/7] RUN npm ci
+#77 4.719 npm warn deprecated whatwg-encoding@3.1.1: Use @exodus/bytes instead for a more spec-conformant and faster implementation
+#77 6.378 npm warn deprecated inflight@1.0.6: This module is not supported, and leaks memory. Do not use it. Check out lru-cache if you want a good and tested way to coalesce async requests by a key value, which is much more comprehensive and powerful.
+#77 8.775 npm warn deprecated glob@7.2.3: Old versions of glob are not supported, and contain widely publicized security vulnerabilities, which have been fixed in the current version. Please update. Support for old versions may be purchased (at exorbitant rates) by contacting i@izs.me
+#77 9.891 npm warn deprecated @opentelemetry/sdk-trace-node@2.2.0: Use @opentelemetry/sdk-trace package
+#77 12.12 npm warn deprecated uuid@9.0.1: uuid@10 and below is no longer supported.  For ESM codebases, update to uuid@latest.  For CommonJS codebases, use uuid@11 (but be aware this version will likely be deprecated in 2028).
+#77 13.07 npm warn deprecated glob@11.1.0: Old versions of glob are not supported, and contain widely publicized security vulnerabilities, which have been fixed in the current version. Please update. Support for old versions may be purchased (at exorbitant rates) by contacting i@izs.me
+#77 13.10 npm warn deprecated glob@10.5.0: Old versions of glob are not supported, and contain widely publicized security vulnerabilities, which have been fixed in the current version. Please update. Support for old versions may be purchased (at exorbitant rates) by contacting i@izs.me
+#77 13.12 npm warn deprecated glob@10.5.0: Old versions of glob are not supported, and contain widely publicized security vulnerabilities, which have been fixed in the current version. Please update. Support for old versions may be purchased (at exorbitant rates) by contacting i@izs.me
+#77 13.14 npm warn deprecated glob@10.5.0: Old versions of glob are not supported, and contain widely publicized security vulnerabilities, which have been fixed in the current version. Please update. Support for old versions may be purchased (at exorbitant rates) by contacting i@izs.me
+#77 13.24 npm warn deprecated glob@10.5.0: Old versions of glob are not supported, and contain widely publicized security vulnerabilities, which have been fixed in the current version. Please update. Support for old versions may be purchased (at exorbitant rates) by contacting i@izs.me
+#77 18.39 npm warn deprecated @opentelemetry/sdk-trace-base@2.2.0: Use @opentelemetry/sdk-trace package
+#77 103.5 
+#77 103.5 added 1184 packages, and audited 1185 packages in 2m
+#77 103.5 
+#77 103.5 227 packages are looking for funding
+#77 103.5   run `npm fund` for details
+#77 103.9 
+#77 103.9 106 vulnerabilities (66 moderate, 36 high, 4 critical)
+#77 103.9 
+#77 103.9 To address issues that do not require attention, run:
+#77 103.9   npm audit fix
+#77 103.9 
+#77 103.9 To address all issues (including breaking changes), run:
+#77 103.9   npm audit fix --force
+#77 103.9 
+#77 103.9 Run `npm audit` for details.
+#77 103.9 npm warn install-scripts 3 packages have install scripts not yet covered by allowScripts:
+#77 103.9 npm warn install-scripts   @scarf/scarf@1.4.0 (postinstall: node ./report.js)
+#77 103.9 npm warn install-scripts   protobufjs@7.6.6 (postinstall: node scripts/postinstall)
+#77 103.9 npm warn install-scripts   unrs-resolver@1.12.2 (postinstall: node postinstall.js)
+#77 103.9 npm warn install-scripts
+#77 103.9 npm warn install-scripts Run `npm install-scripts ls` to review, or `npm install-scripts approve <pkg>` to allow.
+#77 103.9 npm notice
+#77 103.9 npm notice New major version of npm available! 11.21.3 -> 12.2.3
+#77 103.9 npm notice Changelog: https://github.com/npm/cli/releases/tag/v12.2.3
+#77 103.9 npm notice To update run: npm install -g npm@12.2.3
+#77 103.9 npm notice
+#77 DONE 104.9s
+
+#78 [identity build 5/7] COPY tsconfig*.json nest-cli.json ./
+#78 DONE 0.7s
+
+#79 [identity build 6/7] COPY src ./src
+#79 DONE 0.1s
+
+#80 [identity build 7/7] RUN npm run build && npm prune --omit=dev
+#80 0.506 
+#80 0.506 > identity-service@0.0.1 build
+#80 0.506 > nest build && tsc-alias
+#80 0.506 
+#80 126.0 
+#80 126.0 removed 579 packages, and audited 606 packages in 2m
+#80 126.0 
+#80 126.0 139 packages are looking for funding
+#80 126.0   run `npm fund` for details
+#80 126.1 
+#80 126.1 88 vulnerabilities (51 moderate, 34 high, 3 critical)
+#80 126.1 
+#80 126.1 To address issues that do not require attention, run:
+#80 126.1   npm audit fix
+#80 126.1 
+#80 126.1 To address all issues (including breaking changes), run:
+#80 126.1   npm audit fix --force
+#80 126.1 
+#80 126.1 Run `npm audit` for details.
+#80 126.1 npm warn install-scripts 2 packages have install scripts not yet covered by allowScripts:
+#80 126.1 npm warn install-scripts   @scarf/scarf@1.4.0 (postinstall: node ./report.js)
+#80 126.1 npm warn install-scripts   protobufjs@7.6.6 (postinstall: node scripts/postinstall)
+#80 126.1 npm warn install-scripts
+#80 126.1 npm warn install-scripts Run `npm install-scripts ls` to review, or `npm install-scripts approve <pkg>` to allow.
+#80 DONE 126.2s
+
+#81 [identity service 3/5] COPY --from=build /app/node_modules ./node_modules
+#81 DONE 4.8s
+
+#82 [identity service 4/5] COPY --from=build /app/dist ./dist
+#82 DONE 0.4s
+
+#83 [identity service 5/5] COPY scripts ./scripts
+#83 DONE 0.0s
+
+#84 [identity] exporting to image
+#84 exporting layers
+#84 exporting layers 11.8s done
+#84 exporting manifest sha256:17c36bd2cfb87e58ebd8c61cfd17e7ae67a02ac11ccd8731cc8f839a75e31e43 0.0s done
+#84 exporting config sha256:2c02b4f1ea12bdfc85d8a62c832e83c6f6addd2e79d02154aa654a32df7bae99 0.0s done
+#84 exporting attestation manifest sha256:6cee9c1a224890e224dc064fd1f0b0996e67dc48ea021f65c708ee4abed52765 0.0s done
+#84 exporting manifest list sha256:6a4b84f8af09e15182fa89271aafc205fabec2a7ff0dd45bdc5d4da4a1b0e1ef 0.0s done
+#84 naming to docker.io/library/dant-identity:latest done
+#84 unpacking to docker.io/library/dant-identity:latest
+#84 unpacking to docker.io/library/dant-identity:latest 1.2s done
+#84 ERROR: failed to extract layer sha256:7ce583903a6cf329fc2ccf0d11b0c967e5666c9274412cadbef9791b8b8c3622: write /var/lib/containerd/io.containerd.snapshotter.v1.overlayfs/snapshots/632/fs/app/node_modules/@opentelemetry/instrumentation-undici/node_modules/@opentelemetry/instrumentation/build/src/instrumentation.js: no space left on device
+------
+ > [identity] exporting to image:
+------
+target identity: failed to solve: failed to extract layer sha256:7ce583903a6cf329fc2ccf0d11b0c967e5666c9274412cadbef9791b8b8c3622: write /var/lib/containerd/io.containerd.snapshotter.v1.overlayfs/snapshots/632/fs/app/node_modules/@opentelemetry/instrumentation-undici/node_modules/@opentelemetry/instrumentation/build/src/instrumentation.js: no space left on device
+
